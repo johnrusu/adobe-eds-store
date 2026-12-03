@@ -75,7 +75,7 @@
 }
 
 /* Nothing to pay for (e.g. last item just removed): no empty band */
-.commerce-mini-cart .cart-mini-cart__footer:not(:has(a, button, .cart-mini-cart__footer__estimated-total)) {
+.commerce-mini-cart .cart-mini-cart__footer:not(:has(.cart-mini-cart__footer__estimated-total, .cart-mini-cart__footer__ctas)) {
     display: none;
 }
 
@@ -99,7 +99,7 @@
 
 .commerce-mini-cart .cart-mini-cart__preCheckoutSection .stripe-express-checkout-wallets {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing-xsmall);
+    gap: var(--spacing-small);
 }
 
 .commerce-mini-cart .cart-mini-cart__preCheckoutSection .stripe-express-checkout-separator {

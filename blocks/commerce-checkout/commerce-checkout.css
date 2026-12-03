@@ -210,9 +210,8 @@ main:has(.section.commerce-page-intro) .commerce-checkout .checkout__heading {
 }
 
 .commerce-checkout .checkout__stripe-flow label:has(input:checked) {
-    border-color: var(--commerce-selected-color);
-    background: var(--commerce-panel-background);
-    color: var(--color-neutral-900);
+    background: var(--commerce-selected-background);
+    color: var(--commerce-selected-text);
     font: var(--type-body-2-strong-font);
 }
 

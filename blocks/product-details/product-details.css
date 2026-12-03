@@ -256,10 +256,10 @@
 
 .product-details .dropin-text-swatch__container input[type="radio"]:checked + label,
 .product-details .dropin-text-swatch__container input[type="radio"]:checked + label:hover {
-  border-color: var(--commerce-selected-color);
-  background-color: var(--color-neutral-50);
-  box-shadow: inset 0 0 0 1px var(--commerce-selected-color);
-  color: var(--color-neutral-900);
+  border-color: var(--commerce-field-border-color);
+  background-color: var(--commerce-selected-background);
+  box-shadow: none;
+  color: var(--commerce-selected-text);
 }
 
 /* Compact stepper (same size as the cart) */
@@ -299,14 +299,21 @@
 }
 
 /* Gallery thumbnails: rounded, selected uses the shared selected colour */
+
+/* Thumbnails: unselected are dimmed; the selected one is full strength (no dark ring) */
 .product-details .pdp-carousel__thumbnail__span {
   border-radius: var(--commerce-control-radius);
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.product-details .pdp-carousel__thumbnail__container:hover .pdp-carousel__thumbnail__span {
+  opacity: 1;
 }
 
 .product-details .pdp-carousel__thumbnail__container input[type="radio"]:checked ~ .pdp-carousel__thumbnail__span {
-  box-shadow:
-    0 0 0 var(--shape-border-width-3) var(--color-neutral-50),
-    0 0 0 var(--shape-border-width-4) var(--commerce-selected-color);
+  box-shadow: 0 0 0 var(--shape-border-width-1) var(--commerce-field-border-color);
+  opacity: 1;
 }
 
 /* Description: readable measure; hide the "Details" heading when it has no rows */

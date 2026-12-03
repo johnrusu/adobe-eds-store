@@ -7,12 +7,14 @@
 }
 
 /* header and nav layout */
+
+/* Header bar: tinted background instead of a bottom border */
 header .nav-wrapper {
-    background-color: var(--background-color);
+    background-color: var(--header-background);
     width: 100%;
     z-index: 3;
     position: fixed;
-    border-bottom: 1px solid var(--color-neutral-300);
+    border-bottom: 0;
 }
 
 header nav {
@@ -415,7 +417,7 @@ header nav .nav-sections ul > li:empty {
 
     header nav .nav-sections .default-content-wrapper > ul > li:hover,
     header nav .nav-sections .nav-drop[aria-expanded="true"] {
-        background-color: var(--commerce-control-hover-background);
+        background-color: var(--header-hover-background);
     }
 }
 
@@ -442,7 +444,7 @@ header nav .nav-tools {
     height: 100%;
     gap: 0;
     align-items: center;
-    background: var(--background-color);
+    background: var(--header-background);
     z-index: 3;
 }
 
@@ -850,7 +852,7 @@ header .nav-search-input .search_autocomplete .popover-container {
     }
 
     header nav[aria-expanded="true"] .nav-tools {
-        background: var(--background-color);
+        background: var(--header-background);
         bottom: 0;
         height: auto;
         left: 0;
@@ -928,7 +930,7 @@ header .nav-search-input .search_autocomplete .popover-container {
     }
 
     header nav .nav-sections ul > li.nav-drop.active .submenu-wrapper {
-        background: var(--background-color);
+        background: var(--header-background);
         display: block;
         height: 100%;
         left: 0;
@@ -944,7 +946,7 @@ header .nav-search-input .search_autocomplete .popover-container {
     }
 
     header nav .nav-sections ul > li.nav-drop .submenu-header {
-        background: var(--background-color);
+        background: var(--header-background);
         height: var(--spacing-large);
         left: 0;
         position: fixed;

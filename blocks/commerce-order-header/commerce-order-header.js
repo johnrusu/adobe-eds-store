@@ -18,7 +18,7 @@ export default async function decorate(block) {
 
     const link = document.createElement('a');
 
-    link.innerText = placeholders?.Global?.CommerceOrderHeader?.backToAllOrders;
+    link.innerText = placeholders?.Global?.CommerceOrderHeader?.backToAllOrders || 'Back to all orders';
     link.href = rootLink(CUSTOMER_ORDERS_PATH);
     link.classList.add('orders-list-link');
 

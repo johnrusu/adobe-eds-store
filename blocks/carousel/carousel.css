@@ -10,6 +10,8 @@ main > .section .carousel-wrapper {
 
 .carousel .carousel-slides-container {
     position: relative;
+    overflow: hidden;
+    border-radius: var(--commerce-panel-radius);
 }
 
 .carousel .carousel-slides,
@@ -24,7 +26,7 @@ main > .section .carousel-wrapper {
     scroll-behavior: smooth;
     scroll-snap-type: x mandatory;
     overflow: scroll clip;
-    height: 40vw;
+    height: clamp(280px, 40vw, 560px);
 }
 
 .carousel .carousel-slides::-webkit-scrollbar {
@@ -98,24 +100,34 @@ main > .section .carousel-wrapper {
     border-radius: var(--shape-border-radius-2);
 }
 
+/* Dots read on any photo: white with a soft shadow; the current slide is a wider pill */
 .carousel .carousel-slide-indicator button {
     text-indent: -9999px;
     width: 8px;
     height: 8px;
     outline: 0;
     border: 0 none;
-    border-radius: 50%;
+    border-radius: 999px;
     text-decoration: none;
-    background-color: var(--color-neutral-400);
+    background-color: rgb(255 255 255 / 60%);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
     margin: 0;
     padding: 0;
-    transition: background-color 0.2s;
+    transition: background-color 0.2s, width 0.2s;
 }
 
-.carousel .carousel-slide-indicator button:disabled,
-.carousel .carousel-slide-indicator button:hover,
+.carousel .carousel-slide-indicator button:hover {
+    background-color: var(--color-neutral-50);
+}
+
+.carousel .carousel-slide-indicator button:disabled {
+    width: 24px;
+    background-color: var(--color-neutral-50);
+}
+
 .carousel .carousel-slide-indicator button:focus-visible {
-    background-color: var(--color-neutral-700);
+    outline: 2px solid var(--color-neutral-50);
+    outline-offset: 2px;
 }
 
 .carousel .carousel-navigation-buttons {
@@ -133,7 +145,7 @@ main > .section .carousel-wrapper {
 
 .carousel .carousel-navigation-buttons button:hover,
 .carousel .carousel-navigation-buttons button:focus-visible {
-    background-color: rgb(19 19 19 / 75%);
+    background-color: var(--color-neutral-50);
 }
 
 .carousel .carousel-navigation-buttons button::after {

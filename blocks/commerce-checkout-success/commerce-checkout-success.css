@@ -7,18 +7,18 @@
   grid-template-areas: 'main aside';
   column-gap: var(--grid-4-gutters);
   margin-bottom: var(--spacing-xbig);
-  padding-top: var(--spacing-xxlarge);
+  padding-top: var(--spacing-big);
 }
 
 .order-confirmation__main {
   display: grid;
-  row-gap: var(--spacing-xbig);
+  row-gap: var(--commerce-panel-gap);
   grid-column: 1 / span 7;
 }
 
 .order-confirmation__aside {
   display: grid;
-  row-gap: var(--spacing-xbig);
+  row-gap: var(--commerce-panel-gap);
   grid-column: 9 / span 4;
 }
 
