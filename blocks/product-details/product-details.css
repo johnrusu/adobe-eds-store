@@ -185,3 +185,137 @@
     grid-column: 1 / span 2;
   }
 }
+
+/* ==========================================================================
+   Product page UX: same tokens as cart and checkout (styles.css)
+   ========================================================================== */
+
+/* Header: name, then a quiet SKU, then a strong price */
+.product-details .pdp-header__sku {
+  margin-top: var(--spacing-xxsmall);
+  color: var(--color-neutral-700);
+  font: var(--type-details-caption-1-font);
+  letter-spacing: var(--type-details-caption-1-letter-spacing);
+}
+
+.product-details .product-details__header {
+  margin-bottom: var(--spacing-small);
+}
+
+.product-details .product-details__price {
+  margin-top: 0;
+}
+
+.product-details .pdp-price .dropin-price {
+  color: var(--color-neutral-900);
+  font: var(--type-headline-2-strong-font);
+  letter-spacing: var(--type-headline-2-strong-letter-spacing);
+}
+
+/* Options and buy box */
+.product-details .product-details__configuration {
+  gap: var(--spacing-medium);
+  margin-top: var(--spacing-big);
+  margin-bottom: var(--spacing-big);
+}
+
+.product-details .pdp-swatches {
+  display: grid;
+  gap: var(--spacing-medium);
+}
+
+.product-details .pdp-swatches__field__label {
+  margin-bottom: var(--spacing-xsmall);
+  color: var(--color-neutral-800);
+  font: var(--type-body-2-strong-font);
+  letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+
+/* Text swatches: field-style chips with a clear selected state */
+.product-details .dropin-text-swatch__container label {
+  display: flex;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 var(--spacing-small);
+  border: var(--shape-border-width-1) solid var(--commerce-field-border-color);
+  border-radius: var(--commerce-field-radius);
+  background-color: var(--color-neutral-50);
+  color: var(--color-neutral-800);
+  font: var(--type-body-2-strong-font);
+  letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+
+.product-details .dropin-text-swatch__container label:hover {
+  border-color: var(--commerce-field-border-hover-color);
+}
+
+.product-details .dropin-text-swatch__container input[type="radio"]:focus-visible + label {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+.product-details .dropin-text-swatch__container input[type="radio"]:checked + label,
+.product-details .dropin-text-swatch__container input[type="radio"]:checked + label:hover {
+  border-color: var(--commerce-selected-color);
+  background-color: var(--color-neutral-50);
+  box-shadow: inset 0 0 0 1px var(--commerce-selected-color);
+  color: var(--color-neutral-900);
+}
+
+/* Compact stepper (same size as the cart) */
+.product-details .product-details__quantity .dropin-incrementer {
+  width: fit-content;
+}
+
+.product-details .product-details__quantity .dropin-incrementer__content {
+  grid-template-columns: var(--commerce-control-height) 48px var(--commerce-control-height);
+  height: 44px;
+}
+
+.product-details .product-details__quantity .dropin-incrementer__input {
+  width: 48px;
+}
+
+/* Add to cart fills the row; wishlist is a round icon button beside it */
+.product-details .product-details__buttons {
+  align-items: center;
+}
+
+.product-details .product-details__buttons .dropin-button--primary {
+  min-height: 48px;
+}
+
+.product-details .product-details__buttons .dropin-iconButton {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: var(--shape-border-width-1) solid var(--commerce-field-border-color);
+  border-radius: 50%;
+  background: var(--color-neutral-50);
+}
+
+.product-details .product-details__buttons .dropin-iconButton:hover {
+  border-color: var(--commerce-field-border-hover-color);
+}
+
+/* Gallery thumbnails: rounded, selected uses the shared selected colour */
+.product-details .pdp-carousel__thumbnail__span {
+  border-radius: var(--commerce-control-radius);
+}
+
+.product-details .pdp-carousel__thumbnail__container input[type="radio"]:checked ~ .pdp-carousel__thumbnail__span {
+  box-shadow:
+    0 0 0 var(--shape-border-width-3) var(--color-neutral-50),
+    0 0 0 var(--shape-border-width-4) var(--commerce-selected-color);
+}
+
+/* Description: readable measure; hide the "Details" heading when it has no rows */
+.product-details .pdp-description {
+  max-width: 65ch;
+  color: var(--color-neutral-800);
+  line-height: 1.6;
+}
+
+.product-details .pdp-attributes:has(ul:empty) {
+  display: none;
+}

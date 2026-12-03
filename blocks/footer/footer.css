@@ -1,41 +1,36 @@
 /* stylelint-disable no-descending-specificity */
 
 footer {
-    background-color: var(--color-neutral-100);
+    background-color: var(--commerce-subtle-background);
+    color: var(--color-neutral-700);
     font: var(--type-body-2-default-font);
     letter-spacing: var(--type-body-2-default-letter-spacing);
 }
 
+/* Same box as the header and main > .section > div, so all edges line up */
 footer .footer > div {
+    box-sizing: content-box;
+    max-width: var(--screen-max-width);
     margin: auto;
-    max-width: 1200px;
-    padding: 40px 24px 24px;
-}
-
-footer .footer.block::before {
-    content: '';
-    display: block;
-    width: 100%;
-    height: 8px;
-    background-color: var(--adobe-brand-color);
+    padding: var(--spacing-xbig) var(--spacing-medium);
 }
 
 footer .footer .default-content-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-medium);
     width: 100%;
-    max-width: var(--footer-max-width);
-    margin: 0 auto;
+    margin: 0;
     padding: 0;
 }
 
 footer .footer .default-content-wrapper ul {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--spacing-small) var(--spacing-xbig);
-    margin: 0 auto;
-    padding: var(--spacing-xxbig) 0;
+    gap: var(--spacing-xsmall) var(--spacing-big);
+    margin: 0;
+    padding: 0;
     list-style: none;
-    text-align: center;
 }
 
 footer .footer .default-content-wrapper li {
@@ -43,25 +38,34 @@ footer .footer .default-content-wrapper li {
 }
 
 footer .footer .default-content-wrapper li a {
-    color: var(--color-neutral-900);
+    color: var(--color-neutral-800);
     font: var(--type-body-2-strong-font);
     letter-spacing: var(--type-body-2-strong-letter-spacing);
+    text-decoration: none;
 }
 
-footer .footer .default-content-wrapper li:last-child a {
-    color: var(--adobe-brand-color);
+footer .footer .default-content-wrapper li a:hover {
+    color: var(--color-brand-500);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
-footer .footer .default-content-wrapper p {
-    display: flex;
-    justify-content: center;
-    margin: 0 0 var(--spacing-xxbig);
-    color: var(--color-neutral-800);
-    text-align: center;
-}
-
+footer .footer .default-content-wrapper p,
 footer .footer p {
     margin: 0;
+    color: var(--color-neutral-700);
+}
+
+@media (min-width: 900px) {
+    footer .footer > div {
+        padding: var(--spacing-xbig) var(--spacing-big);
+    }
+
+    footer .footer .default-content-wrapper {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
 }
 
 .storeview-switcher-button {
@@ -116,8 +120,3 @@ footer .footer p {
     margin-bottom: var(--spacing-small);
 }
 
-@media (min-width: 900px) {
-    footer .footer > div {
-        padding: 40px 32px 24px;
-    }
-}

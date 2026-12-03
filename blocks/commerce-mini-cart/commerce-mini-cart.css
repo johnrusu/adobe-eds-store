@@ -31,3 +31,82 @@
 .commerce-mini-cart__update-message--visible {
     display: block;
 }
+
+/* ==========================================================================
+   Mini cart layout: items zone, then one summary band with the subtotal and
+   every way to pay (express wallets, checkout, view cart). Tokens: styles.css
+   ========================================================================== */
+.commerce-mini-cart .cart-mini-cart {
+    padding: 0;
+}
+
+/* Items zone */
+.commerce-mini-cart .cart-mini-cart__products {
+    padding: var(--commerce-panel-padding) var(--commerce-panel-padding) var(--spacing-small);
+}
+
+.commerce-mini-cart .cart-cart-summary-list__heading {
+    padding: 0;
+    margin-bottom: var(--spacing-small);
+}
+
+.commerce-mini-cart .cart-cart-summary-list__heading-text {
+    color: var(--color-neutral-800);
+    font: var(--type-headline-2-strong-font);
+    letter-spacing: var(--type-headline-2-strong-letter-spacing);
+}
+
+.commerce-mini-cart .cart-cart-summary-list__heading-divider,
+.commerce-mini-cart .cart-cart-summary-list__footer-divider {
+    display: none;
+}
+
+.commerce-mini-cart .dropin-cart-list__item:not(:last-child)::after {
+    border-top: var(--commerce-divider);
+}
+
+/* Summary band: subtle fill separates "what you're buying" from "how to pay" */
+.commerce-mini-cart .cart-mini-cart__footer {
+    gap: var(--spacing-small);
+    padding: var(--commerce-panel-padding);
+    border-top: var(--commerce-divider);
+    border-radius: 0 0 var(--commerce-panel-radius) var(--commerce-panel-radius);
+    background: var(--commerce-subtle-background);
+}
+
+/* Nothing to pay for (e.g. last item just removed): no empty band */
+.commerce-mini-cart .cart-mini-cart__footer:not(:has(a, button, .cart-mini-cart__footer__estimated-total)) {
+    display: none;
+}
+
+.commerce-mini-cart .cart-mini-cart__footer__estimated-total {
+    color: var(--color-neutral-900);
+    font: var(--type-body-1-strong-font);
+    letter-spacing: var(--type-body-1-strong-letter-spacing);
+}
+
+.commerce-mini-cart .cart-mini-cart__preCheckoutSection:empty {
+    display: none;
+}
+
+/* Express wallets: a labelled group under the subtotal */
+.commerce-mini-cart .cart-mini-cart__preCheckoutSection .stripe-express-checkout-heading {
+    margin: var(--spacing-xsmall) 0 var(--spacing-xsmall);
+    color: var(--color-neutral-700);
+    font: var(--type-body-2-strong-font);
+    letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+
+.commerce-mini-cart .cart-mini-cart__preCheckoutSection .stripe-express-checkout-wallets {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-xsmall);
+}
+
+.commerce-mini-cart .cart-mini-cart__preCheckoutSection .stripe-express-checkout-separator {
+    margin-top: var(--spacing-small);
+}
+
+/* Checkout first and full width, View cart as the quiet secondary link */
+.commerce-mini-cart .cart-mini-cart__footer__ctas {
+    padding-top: 0;
+}

@@ -1,5 +1,5 @@
 .commerce-cart {
-  padding: var(--spacing-large) 0;
+  padding: 0 0 var(--spacing-large);
   position: relative;
 }
 
@@ -39,25 +39,61 @@
   display: none;
 }
 
-.cart__gift-options{
-  margin-top: var(--spacing-medium);
+/* ==========================================================================
+   Panels: same box as checkout (tokens in styles.css)
+   ========================================================================== */
+.commerce-cart .cart__right-column {
+  display: grid;
+  align-content: start;
+  gap: var(--commerce-panel-gap);
 }
 
-.dropin-cart-item__footer {
-  margin-top: var(--spacing-xsmall);
-  gap: var(--spacing-xsmall);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+.commerce-cart .cart__list .cart-cart-summary-list,
+.commerce-cart .cart__right-column .cart-order-summary,
+.commerce-cart .cart__gift-options .dropin-card {
+  padding: var(--commerce-panel-padding);
+  border: var(--commerce-panel-border);
+  border-radius: var(--commerce-panel-radius);
+  background: var(--commerce-panel-background);
 }
 
-.cart-item-edit-link .dropin-button,
-.cart__action--wishlist-toggle .dropin-button {
+.commerce-cart .cart__gift-options .dropin-card__content {
   padding: 0;
-  font: var(--type-body-1-strong-font);
-  letter-spacing: var(--type-body-1-strong-letter-spacing);
-  font-weight: 600;
-  display: inline-flex;
+}
+
+/* Empty cart message sits directly in the list panel (no box inside the box) */
+.commerce-cart .cart__list .cart-cart-summary-list .dropin-card {
+  border: 0;
+  background: transparent;
+}
+
+/* Panel titles: one style for every section heading */
+.commerce-cart .cart__list .cart-cart-summary-list__heading,
+.commerce-cart .cart-order-summary__heading-text {
+  color: var(--color-neutral-800);
+  font: var(--type-headline-2-strong-font);
+  letter-spacing: var(--type-headline-2-strong-letter-spacing);
+}
+
+.commerce-cart .cart__list .cart-cart-summary-list__heading,
+.commerce-cart .cart-order-summary__heading {
+  margin-bottom: var(--spacing-small);
+  padding: 0;
+}
+
+/* Dividers: only thin rules between rows inside a panel, never under titles */
+.commerce-cart .cart-order-summary__divider-primary,
+.commerce-cart .cart__list .cart-cart-summary-list__heading-divider,
+.commerce-cart .cart__list .cart-cart-summary-list__footer-divider {
+  display: none;
+}
+
+.commerce-cart .dropin-divider--secondary {
+  border-top: var(--commerce-divider);
+}
+
+.commerce-cart .cart__list .dropin-cart-list__item:not(:last-child)::after {
+  border-top: var(--commerce-divider);
 }
 
 .cart__notification .dropin-in-line-alert__content {
@@ -73,10 +109,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.dropin-cart-item__quantity {
-    width: fit-content;
 }
 
 @media (min-width: 768px) {

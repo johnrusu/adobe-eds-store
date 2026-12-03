@@ -132,6 +132,29 @@
   --screen-max-width: 1320px;
   --footer-max-width: 1200px;
   --nav-height: 8rem;
+
+  /* Commerce panels: the single box style used by every cart and checkout section */
+  --commerce-panel-background: var(--color-neutral-50);
+  --commerce-panel-border: var(--shape-border-width-1) solid var(--color-neutral-300);
+  --commerce-panel-radius: var(--shape-border-radius-2);
+  --commerce-panel-padding: var(--spacing-medium);
+  --commerce-panel-gap: var(--spacing-medium);
+  --commerce-divider: var(--shape-border-width-1) solid var(--color-neutral-300);
+  --commerce-subtle-background: var(--color-neutral-100);
+
+  /* Small interactive controls (nav items, pagination, segmented options) */
+  --commerce-control-height: 40px;
+  --commerce-control-padding: 0 var(--spacing-small);
+  --commerce-control-radius: var(--shape-border-radius-1);
+  --commerce-control-hover-background: var(--color-neutral-200);
+
+  /* Form fields */
+  --commerce-field-radius: var(--shape-border-radius-2);
+  --commerce-field-border-color: var(--color-neutral-400);
+  --commerce-field-border-hover-color: var(--color-neutral-600);
+
+  /* Selected option (swatches, thumbnails, current page, segmented choice) */
+  --commerce-selected-color: var(--color-neutral-900);
 }
 
 /* fallback font */
@@ -595,8 +618,9 @@ main .section.commerce-page-intro p {
 
 body main > .section:has(.product-list-page),
 body main > .section:has(.commerce-cart),
-body main > .section:has(.commerce-checkout) {
-  margin-top: var(--spacing-small);
+body main > .section:has(.commerce-checkout),
+body main > .section:has(.commerce-wishlist) {
+  margin-top: var(--spacing-big);
 }
 
 main .section[data-padding="default"] {
@@ -758,3 +782,174 @@ body.columns main > .section:empty {
 main[hidden] {
   display: none !important;
 }
+
+/* ==========================================================================
+   Form fields: one style for every input, select, textarea and stepper
+   (body prefix outranks the drop-in base rules; their error/success rules still win)
+   ========================================================================== */
+body .dropin-input--primary,
+body .dropin-picker__select--primary,
+body .dropin-textarea,
+body .dropin-incrementer__content {
+  border: var(--shape-border-width-1) solid var(--commerce-field-border-color);
+  border-radius: var(--commerce-field-radius);
+  background-color: var(--color-neutral-50);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body .dropin-incrementer__content {
+  overflow: hidden;
+}
+
+body .dropin-input--primary:hover,
+body .dropin-picker__select--primary:hover,
+body .dropin-textarea:hover,
+body .dropin-incrementer__content:hover {
+  border-color: var(--commerce-field-border-hover-color);
+}
+
+body .dropin-input--primary:focus,
+body .dropin-picker__select--primary:focus,
+body .dropin-textarea:focus,
+body .dropin-incrementer__content:focus-within {
+  border-color: var(--color-brand-500);
+  border-radius: var(--commerce-field-radius);
+  box-shadow: 0 0 0 1px var(--color-brand-500);
+  outline: none;
+}
+
+/* Stepper: the border lives on the wrapper; inner parts are transparent and clipped to its radius */
+body .dropin-incrementer__button-container,
+body .dropin-incrementer__input {
+  border-radius: 0;
+  background: transparent;
+}
+
+/* ==========================================================================
+   Inline alerts: shared radius and a 1px border; status colours stay
+   ========================================================================== */
+body .dropin-in-line-alert {
+  padding: var(--spacing-small) var(--spacing-medium);
+  border-width: var(--shape-border-width-1);
+  border-color: var(--commerce-field-border-color);
+  border-radius: var(--commerce-panel-radius);
+  background-color: var(--commerce-subtle-background);
+}
+
+body .dropin-in-line-alert--error {
+  border-color: var(--color-alert-500);
+}
+
+body .dropin-in-line-alert--warning {
+  border-color: var(--color-warning-500);
+}
+
+body .dropin-in-line-alert--success {
+  border-color: var(--color-positive-500);
+}
+
+/* Unrelated generic selectors (a:hover, body.columns) trip this rule; drop-in classes do not overlap */
+/* stylelint-disable no-descending-specificity */
+
+/* ==========================================================================
+   Cart items (cart page, mini cart, checkout summary): name > details > price,
+   compact stepper and one row of actions
+   ========================================================================== */
+body .dropin-cart-item__image img {
+  border-radius: var(--commerce-control-radius);
+}
+
+body .dropin-cart-item__title a {
+  font: var(--type-body-1-strong-font);
+  letter-spacing: var(--type-body-1-strong-letter-spacing);
+  text-decoration: none;
+}
+
+body .dropin-cart-item__sku,
+body .dropin-cart-item__attributes,
+body .dropin-cart-item__attributes *,
+body .dropin-cart-item__configurations,
+body .dropin-cart-item__configurations__item,
+body .dropin-cart-item__configurations__item__value,
+body .dropin-cart-item__price,
+body .dropin-cart-item__total-tax-message {
+  color: var(--color-neutral-700);
+  font: var(--type-details-caption-1-font);
+  letter-spacing: var(--type-details-caption-1-letter-spacing);
+}
+
+body .dropin-cart-item__price {
+  margin-top: var(--spacing-xsmall);
+}
+
+/* Line total: the strongest number in the row */
+body .dropin-cart-item__row-total .dropin-price {
+  color: var(--color-neutral-900);
+  font: var(--type-body-1-strong-font);
+  letter-spacing: var(--type-body-1-strong-letter-spacing);
+}
+
+/* Compact quantity stepper */
+body .dropin-cart-item__quantity {
+  width: fit-content;
+  margin-top: var(--spacing-xsmall);
+}
+
+body .dropin-cart-item__quantity .dropin-incrementer__content {
+  grid-template-columns: var(--commerce-control-height) 48px var(--commerce-control-height);
+  height: var(--commerce-control-height);
+}
+
+body .dropin-cart-item__quantity .dropin-incrementer__button-container {
+  width: var(--commerce-control-height);
+  height: 100%;
+}
+
+body .dropin-cart-item__quantity .dropin-incrementer__input {
+  width: 48px;
+  height: 100%;
+}
+
+/* Actions (wishlist, gift options, edit): one row, same type */
+body .dropin-cart-item__footer {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--spacing-xsmall) var(--spacing-medium);
+  margin-top: var(--spacing-small);
+}
+
+body .dropin-cart-item__footer > div:empty,
+body .dropin-cart-item__footer > div:has(> div > div:empty:only-child) {
+  display: none;
+}
+
+/* Gift options toggle reads as an action, matching "Move to wishlist" */
+body .dropin-cart-item__footer .dropin-accordion-section__heading {
+  margin: 0;
+  color: var(--color-brand-500);
+  cursor: pointer;
+}
+
+body .dropin-cart-item__footer .dropin-accordion-section__title,
+body .dropin-cart-item__footer .dropin-accordion-section__title span {
+  color: var(--color-brand-500);
+  font: var(--type-body-2-strong-font);
+  letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+
+body .dropin-cart-item__footer .dropin-accordion-section__heading .dropin-icon {
+  color: var(--color-brand-500);
+}
+
+body .cart-item-edit-link .dropin-button,
+body .cart__action--wishlist-toggle .dropin-button,
+body .dropin-cart-item__footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxsmall);
+  padding: 0;
+  font: var(--type-body-2-strong-font);
+  letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+/* stylelint-enable no-descending-specificity */
