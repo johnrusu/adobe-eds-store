@@ -16,9 +16,43 @@
   margin: 0 0 var(--spacing-small);
 }
 
+/*
+ * While a wallet is loading, its (not yet ready) Stripe iframe stays invisible
+ * and the slot shows a button-shaped skeleton instead of empty space.
+ */
 .stripe-express-checkout-loading {
   min-height: 44px;
+  border-radius: var(--shape-border-radius-1);
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgb(255 255 255 / 60%) 50%,
+      transparent 100%
+    )
+    0 0 / 200% 100% no-repeat,
+    var(--color-neutral-300);
+  animation: stripe-express-checkout-shimmer 1.4s ease-in-out infinite;
+}
+
+.stripe-express-checkout-loading > * {
   opacity: 0;
+}
+
+@keyframes stripe-express-checkout-shimmer {
+  from {
+    background-position: 150% 0, 0 0;
+  }
+
+  to {
+    background-position: -50% 0, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stripe-express-checkout-loading {
+    animation: none;
+  }
 }
 
 .stripe-express-checkout .stripe-express-checkout-wallets {
@@ -93,6 +127,25 @@
   display: none;
 }
 
+/* Billing form of a cart surface, shown when the wallet gave no billing address. */
+.stripe-express-checkout .stripe-express-checkout-billing {
+  margin-top: var(--spacing-medium);
+}
+
+/* Phone field of a cart surface, shown when the wallet gave no phone number. */
+.stripe-express-checkout .stripe-express-checkout-phone {
+  display: grid;
+  gap: var(--spacing-xsmall);
+  margin-top: var(--spacing-medium);
+}
+
+.stripe-express-checkout .stripe-express-checkout-phone input {
+  border: var(--shape-border-width-1) solid var(--color-neutral-600);
+  border-radius: var(--shape-border-radius-1);
+  font: var(--type-body-1-default-font);
+  padding: var(--spacing-small);
+}
+
 .stripe-express-checkout .stripe-express-checkout-separator {
   align-items: center;
   color: var(--color-neutral-700);
@@ -107,10 +160,9 @@
 
 .stripe-express-checkout .stripe-express-checkout-separator::before,
 .stripe-express-checkout .stripe-express-checkout-separator::after {
-  background-color: var(--color-neutral-400);
+  border-top: var(--commerce-divider, var(--shape-border-width-1) solid var(--color-neutral-300));
   content: "";
   flex: 1;
-  height: var(--shape-border-width-1);
 }
 
 .commerce-checkout.stripe-express-checkout-blocked,

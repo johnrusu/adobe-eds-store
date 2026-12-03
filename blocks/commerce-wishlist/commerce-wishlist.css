@@ -2,6 +2,45 @@
     margin-top: var(--spacing-small);
 }
 
+/* Empty wishlist: one commerce panel (tokens in styles.css), sized to its content */
+.commerce-wishlist .wishlist-wishlist__content--empty {
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    grid-template-rows: auto;
+    padding: var(--commerce-panel-padding);
+    border: var(--commerce-panel-border);
+    border-radius: var(--commerce-panel-radius);
+    background: var(--commerce-panel-background);
+}
+
+/* Let the empty message and the sign-in line size to their content inside the panel */
+.commerce-wishlist .wishlist-wishlist__content--empty > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-small);
+    height: auto;
+}
+
+.commerce-wishlist .wishlist-wishlist__content--empty .wishlist-empty-wishlist {
+    height: auto;
+}
+
+.commerce-wishlist .wishlist-wishlist__content--empty .wishlist-login__sign-in {
+    margin: 0;
+    text-align: center;
+}
+
+.commerce-wishlist .wishlist-wishlist__content--empty .dropin-card {
+    border: 0;
+    background: transparent;
+}
+
+.commerce-wishlist .dropin-illustrated-message__heading {
+    font: var(--type-headline-2-strong-font);
+    letter-spacing: var(--type-headline-2-strong-letter-spacing);
+}
+
 #signin-modal {
     position: fixed;
     top: 0;

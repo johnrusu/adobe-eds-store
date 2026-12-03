@@ -14,7 +14,6 @@
 .checkout__main {
     display: grid;
     row-gap: var(--spacing-xbig);
-    margin-top: var(--spacing-medium);
 }
 
 .checkout__aside {
@@ -26,58 +25,204 @@
     margin: 0;
 }
 
-.commerce-checkout .checkout__stripe-flow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-xsmall) var(--spacing-medium);
-    margin: 0 0 var(--spacing-big);
+/*
+ * The page intro section already carries the page h1 ("Secure checkout"),
+ * so the drop-in "Checkout" h1 is redundant there: hide it to keep a single h1.
+ */
+main:has(.section.commerce-page-intro) .commerce-checkout .checkout__heading {
+    display: none;
+}
+
+/* ==========================================================================
+   Panels: every checkout section uses the same box (tokens in styles.css)
+   ========================================================================== */
+.commerce-checkout .checkout__main,
+.commerce-checkout .checkout__aside {
+    row-gap: var(--commerce-panel-gap);
+}
+
+.commerce-checkout .checkout__login,
+.commerce-checkout .checkout__shipping-form,
+.commerce-checkout .checkout__delivery,
+.commerce-checkout .checkout__payment-methods,
+.commerce-checkout .checkout__billing-form,
+.commerce-checkout .checkout__aside .cart-order-summary,
+.commerce-checkout .checkout__aside .cart-cart-summary-list,
+.commerce-checkout .checkout__aside .dropin-card,
+.commerce-checkout .checkout__local-testing-notice .dropin-in-line-alert {
+    padding: var(--commerce-panel-padding);
+    border: var(--commerce-panel-border);
+    border-radius: var(--commerce-panel-radius);
+    background: var(--commerce-panel-background);
+}
+
+/* Informational panel: same box, subtle fill */
+.commerce-checkout .checkout__local-testing-notice .dropin-in-line-alert {
+    background: var(--commerce-subtle-background);
+}
+
+/* Panel titles: one style for every section heading */
+.commerce-checkout .checkout-login-form__title,
+.commerce-checkout .checkout-login-form__title h2,
+.commerce-checkout .checkout-payment-methods__title h2,
+.commerce-checkout .cart-order-summary__heading-text {
+    color: var(--color-neutral-800);
+    font: var(--type-headline-2-strong-font);
+    letter-spacing: var(--type-headline-2-strong-letter-spacing);
+}
+
+/* Dividers: only thin rules between rows inside a panel, never under titles */
+.commerce-checkout .cart-order-summary__divider-primary,
+.commerce-checkout .cart-cart-summary-list__heading-divider,
+.commerce-checkout .cart-cart-summary-list__footer-divider,
+.commerce-checkout .checkout__local-testing-notice .dropin-in-line-alert__item-list::before {
+    display: none;
+}
+
+.commerce-checkout .dropin-divider--secondary {
+    border-top: var(--commerce-divider);
+}
+
+.commerce-checkout .cart-order-summary__heading {
+    margin-bottom: var(--spacing-small);
     padding: 0;
-    border: 0;
 }
 
-.commerce-checkout .checkout__stripe-flow legend {
-    margin-bottom: var(--spacing-xsmall);
-    padding: 0;
-    font-weight: 600;
-}
-
-.commerce-checkout .checkout__stripe-flow label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xsmall);
-    cursor: pointer;
-}
-
+/* ==========================================================================
+   Local testing notice content
+   ========================================================================== */
 .commerce-checkout .checkout__local-testing-notice {
     overflow: hidden;
 }
 
 .commerce-checkout .checkout__local-testing-commands {
     display: grid;
-    gap: var(--spacing-xxsmall);
-    margin: var(--spacing-xsmall) 0 0;
-    padding-left: var(--spacing-big);
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--spacing-xsmall) var(--spacing-small);
+    align-items: baseline;
+    margin: var(--spacing-small) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Each item becomes a "label | command" row of the parent grid */
+.commerce-checkout .checkout__local-testing-commands li {
+    display: contents;
+}
+
+.commerce-checkout .checkout__local-testing-commands strong {
+    color: var(--color-neutral-700);
+    font: var(--type-body-2-strong-font);
+    letter-spacing: var(--type-body-2-strong-letter-spacing);
 }
 
 .commerce-checkout .checkout__local-testing-commands code {
+    display: block;
+    padding: var(--spacing-xxsmall) var(--spacing-xsmall);
+    border: var(--commerce-panel-border);
+    border-radius: var(--shape-border-radius-1);
+    background: var(--commerce-panel-background);
+    color: var(--color-neutral-800);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.875em;
+    line-height: 1.6;
     overflow-wrap: anywhere;
+    user-select: all;
 }
 
-/* Block dividers */
+/* ==========================================================================
+   Payment panel content
+   ========================================================================== */
+
+/* Method choice: a plain radio row (it sits inside the payment panel) */
+.commerce-checkout .checkout-payment-methods__methods {
+    gap: 0;
+}
+
+.commerce-checkout .checkout-payment-methods__methods .dropin-toggle-button__actionButton,
+.commerce-checkout .checkout-payment-methods__methods
+.dropin-toggle-button__selected .dropin-toggle-button__actionButton {
+    height: auto;
+    min-height: 0;
+    padding: var(--spacing-xsmall) 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.commerce-checkout .checkout-payment-methods__methods .dropin-toggle-button__content {
+    justify-content: flex-start;
+    margin-left: var(--spacing-big);
+    font: var(--type-body-1-default-font);
+    letter-spacing: var(--type-body-1-default-letter-spacing);
+}
+
+.commerce-checkout .checkout-payment-methods__content > div[data-slot="PaymentMethodSlot"]:not(:empty) {
+    margin-top: var(--spacing-small);
+}
+
+/* Payment flow switch: segmented control using the panel border and radius */
+.commerce-checkout .checkout__stripe-flow {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xxsmall);
+    margin: 0 0 var(--spacing-medium);
+    padding: var(--spacing-xxsmall);
+    border: var(--commerce-panel-border);
+    border-radius: var(--commerce-panel-radius);
+    background: var(--commerce-subtle-background);
+}
+
+.commerce-checkout .checkout__stripe-flow legend {
+    float: left;
+    margin: 0 var(--spacing-xsmall) 0 var(--spacing-xsmall);
+    padding: 0;
+    color: var(--color-neutral-700);
+    font: var(--type-body-2-strong-font);
+    letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+
+.commerce-checkout .checkout__stripe-flow label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: var(--spacing-xxsmall) var(--spacing-small);
+    border: var(--shape-border-width-1) solid transparent;
+    border-radius: var(--shape-border-radius-1);
+    color: var(--color-neutral-800);
+    font: var(--type-body-2-default-font);
+    letter-spacing: var(--type-body-2-default-letter-spacing);
+    cursor: pointer;
+}
+
+.commerce-checkout .checkout__stripe-flow label:hover {
+    background: var(--color-neutral-200);
+}
+
+/* Native radio kept for keyboard and screen readers; the segment shows the state */
+.commerce-checkout .checkout__stripe-flow input[type="radio"] {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.commerce-checkout .checkout__stripe-flow label:has(input:checked) {
+    border-color: var(--commerce-selected-color);
+    background: var(--commerce-panel-background);
+    color: var(--color-neutral-900);
+    font: var(--type-body-2-strong-font);
+}
+
+.commerce-checkout .checkout__stripe-flow label:has(input:focus-visible) {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+}
+
 .checkout__block.checkout__heading .dropin-header-container {
     gap: var(--spacing-xsmall);
-}
-
-.checkout__shipping-form {
-    padding-top: var(--spacing-xbig);
-    border-top: var(--shape-border-width-3) solid var(--color-neutral-400);
-}
-
-.checkout__payment-methods {
-    padding-top: var(--spacing-xbig);
-    border-top: var(--shape-border-width-3) solid var(--color-neutral-400);
-    padding-bottom: var(--spacing-xbig);
-    border-bottom: var(--shape-border-width-3) solid var(--color-neutral-400);
 }
 
 /* Server error visibility */
@@ -188,11 +333,6 @@
     margin: 0;
 }
 
-/* Cart Summary */
-.checkout__block .cart-cart-summary-list {
-    padding: var(--spacing-medium);
-}
-
 /* Order Summary Coupon */
 .dropin-accordion-section__heading {
     margin: var(--spacing-medium) auto;
@@ -211,6 +351,8 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
+    margin-bottom: var(--spacing-small);
+    padding: 0;
 }
 
 .cart-summary-list__heading-text {
@@ -233,12 +375,6 @@
 .cart-summary-list__edit {
     font: var(--type-body-2-strong-font);
     letter-spacing: var(--type-body-2-strong-letter-spacing);
-}
-
-.checkout__block
-.cart-cart-summary-list
-.cart-cart-summary-list__footer-divider {
-    margin: var(--spacing-small) 0;
 }
 
 /* Sign-in modal */
@@ -264,8 +400,8 @@
 .checkout__shipping-form .dropin-header-container__title,
 .checkout__billing-form .account-address-form-wrapper__title,
 .checkout__billing-form .dropin-header-container__title {
-    font: var(--type-headline-2-default-font);
-    letter-spacing: var(--type-headline-2-default-letter-spacing);
+    font: var(--type-headline-2-strong-font);
+    letter-spacing: var(--type-headline-2-strong-letter-spacing);
     color: var(--color-neutral-800);
     margin: 0 0 var(--spacing-medium) 0;
 }

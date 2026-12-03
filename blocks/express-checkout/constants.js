@@ -105,6 +105,39 @@ export const GATE_CLASS = 'stripe-express-checkout-gate';
 
 export const CHECKOUT_SELECTOR = '.commerce-checkout';
 
+/** Cart surfaces (cart page and mini-cart), where the wallet owns the addresses. */
+// Prefix of the mini-cart's wallet container IDs: the prefix plus a WALLET_NAMES value
+export const MINI_CART_ID_PREFIX = `${BLOCK_CLASS}-mini-cart-`;
+
+// Fields a cart surface requests from every wallet. PayPal is not asked for the phone:
+// it shows its button only when it can provide one, which it normally cannot.
+export const CART_REQUESTED_FIELDS = Object.freeze({
+  billingAddressRequired: true,
+  emailRequired: true,
+  phoneNumberRequired: true,
+});
+
+// Phone field shown when the wallet gives no phone and the store requires one
+export const PHONE_FIELD = Object.freeze({
+  CLASS: `${BLOCK_CLASS}-phone`,
+  INPUT_TYPE: 'tel',
+  AUTOCOMPLETE: 'tel',
+  ID_SUFFIX: 'phone',
+  // Address form of the account drop-in that tells whether the store requires a phone
+  ADDRESS_FORM_CODE: 'customer_register_address',
+  TELEPHONE_ATTRIBUTE: 'telephone',
+});
+
+// Billing form shown when the wallet gives no billing address. Its form name is not
+// one the account drop-in keeps in sessionStorage.
+export const BILLING_FORM = Object.freeze({
+  CLASS: `${BLOCK_CLASS}-billing`,
+  NAME_SUFFIX: 'billing',
+  ADDRESS_TYPE: 'billing',
+  // Same delay as the checkout page's address forms
+  DEBOUNCE_MS: 1000,
+});
+
 /** Commerce event bus and Stripe Element event names. */
 export const EVENTS = Object.freeze({
   CHECKOUT_INITIALIZED: CHECKOUT_EVENTS.INITIALIZED,
@@ -196,12 +229,20 @@ export const MESSAGES = Object.freeze({
   TOKEN_FAILED: 'The wallet payment details could not be confirmed.',
   ADDRESS_INCOMPLETE:
     'The wallet did not provide a complete billing or shipping address.',
+  BILLING_REQUIRED:
+    'Your wallet did not share a billing address. Please enter it below, then pay with your wallet again.',
+  BILLING_FORM_TITLE: 'Billing address',
+  PHONE_REQUIRED:
+    'Your wallet did not share a phone number. Please enter it below, then pay with your wallet again.',
+  PHONE_LABEL: 'Phone number',
   CONFIRM_FAILED: 'Stripe could not confirm the payment.',
   PAYMENT_INCOMPLETE:
     'The payment was not completed. Please try again or use the card form below.',
   CREATING_ORDER: 'Payment confirmed. We are creating your order.',
   ORDER_FAILED: 'Adobe Commerce did not create the order.',
   ORDER_PLACED: 'Your payment was successful and your order has been placed.',
+  // Shown when the order was placed but the surface could not display it
+  ORDER_PLACED_NUMBER: (orderNumber) => `Your payment was successful and your order ${orderNumber} has been placed.`,
   PAYMENT_FAILED: 'Express Checkout could not complete the payment.',
   UNAVAILABLE: 'Express Checkout is unavailable. Please use the card payment form below.',
   HEADING: 'Express checkout',
@@ -209,6 +250,13 @@ export const MESSAGES = Object.freeze({
   GATE_LABEL: 'Complete the required checkout fields to use Express Checkout',
   ADDRESS_VERIFY_FAILED: 'Unable to verify checkout addresses. Please try again.',
   SAVED_ADDRESS_VERIFY_FAILED: 'Unable to verify saved addresses. Please try again.',
+});
+
+// Texts of a cart surface that replace the checkout page's, which point to the card form
+export const CART_MESSAGES = Object.freeze({
+  PAYMENT_INCOMPLETE:
+    'The payment was not completed. Please try again or continue to checkout.',
+  UNAVAILABLE: 'Express Checkout is unavailable. Please continue to checkout to pay.',
 });
 
 /** Developer diagnostics; never include payment credentials in these messages. */
@@ -220,6 +268,9 @@ export const DIAGNOSTICS = Object.freeze({
   STATUS_RENDER_FAILED: 'Unable to render Express Checkout payment status.',
   ELEMENT_DESTROY_FAILED: 'Unable to destroy Stripe Express Checkout Element.',
   CONFIRMATION_FAILED: 'Stripe Express Checkout confirmation failed.',
+  ORDER_DISPLAY_FAILED: 'The placed order could not be displayed.',
   ELEMENT_LOAD_FAILED: 'Stripe Express Checkout Element failed to load.',
   ELEMENT_INIT_FAILED: 'Unable to initialize Stripe Express Checkout Element.',
+  BILLING_FORM_FAILED: 'Unable to render the Express Checkout billing address form.',
+  PHONE_SETTING_FAILED: 'Unable to read whether the store requires a phone number.',
 });
