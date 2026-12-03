@@ -725,13 +725,15 @@ main .section[data-margin="xxhuge"] {
 }
 
 /* Layout: Columns */
+
+/* Account/column pages: same box as the header and other pages so edges line up */
 body.columns main {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 1264px;
+  max-width: calc(var(--screen-max-width) + 2 * var(--spacing-medium));
   margin: 0 auto;
-  padding: var(--spacing-large) var(--spacing-small);
+  padding: var(--spacing-big) var(--spacing-medium);
   box-sizing: border-box;
 }
 
@@ -767,9 +769,10 @@ body.columns main > .section:empty {
   display: none;
 }
 
-@media (min-width: 600px) {
+@media (min-width: 900px) {
   body.columns main {
-    padding: var(--spacing-large) var(--spacing-big);
+    max-width: calc(var(--screen-max-width) + 2 * var(--spacing-big));
+    padding: var(--spacing-big) var(--spacing-big);
   }
 }
 
@@ -850,6 +853,11 @@ body .dropin-card--secondary {
 
 body .dropin-card .dropin-header-container__divider {
   display: none;
+}
+
+/* The rule used to space the title from the content; keep that gap without it */
+body .dropin-card .dropin-header-container {
+  margin-bottom: var(--spacing-small);
 }
 
 body .dropin-card .dropin-header-container__title {

@@ -4,3 +4,8 @@
 .commerce-customer-details {
     margin-bottom: var(--spacing-small);
 }
+
+/* Addresses and methods: normal line spacing */
+.commerce-customer-details .order-customer-details-content p {
+  line-height: 1.6;
+}

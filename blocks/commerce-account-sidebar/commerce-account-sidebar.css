@@ -4,19 +4,43 @@
     }
 }
 
+/* One panel with rows (tokens in styles.css); current page is tinted, not outlined */
+.commerce-account-sidebar-wrapper .commerce-account-sidebar {
+    overflow: hidden;
+    border: var(--commerce-panel-border);
+    border-radius: var(--commerce-panel-radius);
+    background: var(--commerce-panel-background);
+}
+
+/* No items rendered: no empty outline */
+.commerce-account-sidebar-wrapper .commerce-account-sidebar:not(:has(.commerce-account-sidebar-item)) {
+    display: none;
+}
+
 .commerce-account-sidebar-wrapper .commerce-account-sidebar .commerce-account-sidebar-item {
     display: flex;
     align-items: center;
-    padding: var(--spacing-medium);
-    margin-bottom: var(--spacing-small);
-    border: var(--shape-border-width-2) solid var(--color-neutral-400);
-    border-radius: var(--shape-border-radius-2);
+    margin: 0;
+    padding: var(--spacing-small) var(--spacing-medium);
+    border: 0;
+    border-radius: 0;
+    color: var(--color-neutral-800);
     text-decoration: none;
+    transition: background-color 0.15s ease;
 }
 
-.commerce-account-sidebar-wrapper .commerce-account-sidebar .commerce-account-sidebar-item-active {
-    border-color: var(--color-neutral-800);
-    background-color: var(--color-neutral-200);
+.commerce-account-sidebar-wrapper .commerce-account-sidebar .commerce-account-sidebar-item + .commerce-account-sidebar-item {
+    border-top: var(--commerce-divider);
+}
+
+.commerce-account-sidebar-wrapper .commerce-account-sidebar .commerce-account-sidebar-item:hover {
+    background-color: var(--commerce-control-hover-background);
+}
+
+.commerce-account-sidebar-wrapper .commerce-account-sidebar .commerce-account-sidebar-item-active,
+.commerce-account-sidebar-wrapper .commerce-account-sidebar .commerce-account-sidebar-item-active:hover {
+    background-color: var(--commerce-selected-background);
+    color: var(--commerce-selected-text);
 }
 
 .commerce-account-sidebar-item-icon {
@@ -35,14 +59,17 @@
 }
 
 .commerce-account-sidebar-item-title {
-    font: var(--type-button-1-font);
+    font: var(--type-body-1-strong-font);
+    letter-spacing: var(--type-body-1-strong-letter-spacing);
     margin: 0 0 var(--spacing-xxsmall);
     border: none;
     text-decoration: none;
 }
 
 .commerce-account-sidebar-item-subtitle {
-    font: var(--type-button-2-font);
+    color: var(--color-neutral-700);
+    font: var(--type-details-caption-1-font);
+    letter-spacing: var(--type-details-caption-1-letter-spacing);
     margin: 0;
     text-decoration: none;
 }
