@@ -16,7 +16,7 @@
 
 .cards-list .card-item {
     position: relative;
-    padding: 0 0 var(--spacing-xbig);
+    padding: 0 0 var(--spacing-medium);
 }
 
 .cards-list > div h3,
@@ -38,12 +38,14 @@
     letter-spacing: var(--type-body-1-strong-letter-spacing);
 }
 
+/* Centre crop (avoids the light strip at the top of some photos); panel radius */
 .cards-list > div img {
     display: block;
     width: 100%;
-    height: clamp(300px, 34vw, 650px);
+    height: clamp(280px, 32vw, 520px);
+    border-radius: var(--commerce-panel-radius);
     object-fit: cover;
-    object-position: top;
+    object-position: center;
 }
 
 .cards-list .button-container {
@@ -58,6 +60,6 @@
 
     .cards-list .card-item {
         flex: 1 1 calc(50% - var(--spacing-medium));
-        padding-bottom: var(--spacing-xxbig);
+        padding-bottom: var(--spacing-medium);
     }
 }

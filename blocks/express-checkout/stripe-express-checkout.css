@@ -183,9 +183,9 @@ body.stripe-express-checkout-blocked {
 
 .stripe-express-checkout-blocked::after {
   animation: stripe-express-checkout-spin 0.8s linear infinite;
-  border: 3px solid rgb(99 91 255 / 25%);
+  border: 3px solid color-mix(in srgb, var(--color-brand-500) 25%, transparent);
   border-radius: 50%;
-  border-top-color: #635bff;
+  border-top-color: var(--color-brand-500);
   content: "";
   height: 28px;
   left: 50%;
@@ -194,6 +194,47 @@ body.stripe-express-checkout-blocked {
   transform: translate(-50%, -50%);
   width: 28px;
   z-index: 9999;
+}
+
+/*
+ * Mini cart open during a wallet payment: keep the header and mini cart (with the
+ * status message) above the page overlay. Still non-interactive, like the page.
+ */
+body.stripe-express-checkout-blocked:has(.minicart-panel.nav-tools-panel--show) header .nav-wrapper {
+  z-index: 9999;
+  pointer-events: none;
+}
+
+/* ...and show the spinner next to the status message instead of mid-page */
+body.stripe-express-checkout-blocked:has(.minicart-panel.nav-tools-panel--show)::after {
+  display: none;
+}
+
+body.stripe-express-checkout-blocked .commerce-mini-cart .stripe-express-checkout-status .dropin-in-line-alert__title-container::after {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  border: 2px solid color-mix(in srgb, var(--color-brand-500) 25%, transparent);
+  border-radius: 50%;
+  border-top-color: var(--color-brand-500);
+  content: "";
+  animation: stripe-express-checkout-spin-inline 0.8s linear infinite;
+}
+
+.stripe-express-checkout .stripe-express-checkout-status .dropin-in-line-alert__title-container {
+  width: 100%;
+}
+
+@keyframes stripe-express-checkout-spin-inline {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.stripe-express-checkout-blocked .commerce-mini-cart .stripe-express-checkout-status .dropin-in-line-alert__title-container::after {
+    animation-duration: 2s;
+  }
 }
 
 @keyframes stripe-express-checkout-spin {

@@ -8,5 +8,21 @@ body.columns main > .section > div.commerce-order-header-wrapper {
 
 .orders-list-link {
     display: inline-block;
+    margin-bottom: var(--spacing-small);
+    font: var(--type-body-2-strong-font);
+    letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+
+/* Page title: no rule underneath (sections below are panels) */
+.commerce-order-header .dropin-header-container__divider {
+    display: none;
+}
+
+.commerce-order-header .dropin-header-container__title {
+    font: var(--type-headline-1-font);
+    letter-spacing: var(--type-headline-1-letter-spacing);
+}
+
+.commerce-order-header {
     margin-bottom: var(--spacing-medium);
 }
