@@ -1006,6 +1006,51 @@ body .account-addresses-wrapper--select-view .account-actions-address--address s
 }
 
 /* ==========================================================================
+   Pagination (shop, orders, returns...): small-control size, filled current page
+   ========================================================================== */
+body .dropin-pagination,
+body .dropin-pagination_list {
+    gap: var(--spacing-xxsmall);
+}
+
+body .dropin-pagination_list-item,
+body .dropin-pagination-arrow {
+    min-width: var(--commerce-control-height);
+    width: auto;
+    height: var(--commerce-control-height);
+    border-radius: var(--commerce-field-radius);
+}
+
+body .dropin-pagination .dropin-pagination_list-item button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: var(--commerce-control-padding);
+    border-radius: var(--commerce-field-radius);
+    font: var(--type-body-2-default-font);
+    letter-spacing: var(--type-body-2-default-letter-spacing);
+}
+
+body .dropin-pagination_list-item:not(.dropin-pagination_list-item--active, .dropin-pagination_list-item--ellipsis):hover,
+body .dropin-pagination-arrow:not(:disabled):hover {
+    background-color: var(--commerce-control-hover-background);
+}
+
+/* Current page: filled brand chip */
+body .dropin-pagination_list-item--active {
+    background-color: var(--color-brand-500);
+}
+
+body .dropin-pagination .dropin-pagination_list-item--active button,
+body .dropin-pagination .dropin-pagination_list-item--active span {
+    opacity: 1;
+    color: var(--color-neutral-50);
+    font: var(--type-body-2-strong-font);
+}
+
+/* ==========================================================================
    Inline alerts: shared radius and a 1px border; status colours stay
    ========================================================================== */
 body .dropin-in-line-alert {
