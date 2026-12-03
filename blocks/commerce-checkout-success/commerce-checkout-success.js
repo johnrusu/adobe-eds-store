@@ -41,6 +41,7 @@ import '../../scripts/initializers/order.js';
 import { ORDER_DROPIN_MODELS } from '../../scripts/order-item-prices.js';
 
 // Local modal helper
+import { swatchImageSlot } from '../../scripts/swatch-image-slot.js';
 import createModal from '../modal/modal.js';
 import { loadCSS } from '../../scripts/aem.js';
 
@@ -103,19 +104,6 @@ function createOrderConfirmationFooter(supportPath) {
 // ----------------------------------------------------------------------------
 // Local utility slots (swatch and modal)
 // ----------------------------------------------------------------------------
-
-function swatchImageSlot(ctx) {
-  const { imageSwatchContext, defaultImageProps } = ctx;
-  tryRenderAemAssetsImage(ctx, {
-    alias: imageSwatchContext.label,
-    imageProps: defaultImageProps,
-    wrapper: document.createElement('span'),
-    params: {
-      width: defaultImageProps.width,
-      height: defaultImageProps.height,
-    },
-  });
-}
 
 let signUpModal;
 

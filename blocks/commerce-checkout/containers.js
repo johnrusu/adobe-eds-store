@@ -60,7 +60,9 @@ import {
   transformCartAddressToFormValues,
 } from '@dropins/storefront-checkout/lib/utils.js';
 
-import { showModal, swatchImageSlot } from './utils.js';
+import { swatchImageSlot } from '../../scripts/swatch-image-slot.js';
+import { STRIPE_PAYMENT_METHOD_CODE } from '../stripe-shared/constants.js';
+import { showModal } from './utils.js';
 
 // External dependencies
 import {
@@ -379,7 +381,7 @@ export const renderPaymentMethods = async (
             ctx.replaceHTML($creditCard);
           },
         },
-        oope_stripe: {
+        [STRIPE_PAYMENT_METHOD_CODE]: {
           // Stripe creates its PaymentIntent after checkout validation.
           autoSync: false,
           render: renderStripePaymentMethod,

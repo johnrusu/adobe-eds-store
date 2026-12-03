@@ -27,37 +27,12 @@ const renderSignIn = async (element, email, orderNumber) => authRenderer.render(
   routeRedirectOnSignIn: () => rootLink(`${CUSTOMER_ORDER_DETAILS_PATH}?orderRef=${orderNumber}`),
 })(element);
 
-export default async function decorate(block) {
-  block.innerHTML = '';
-
-  events.on('order/data', async (order) => {
-    if (!order) return;
-
-    block.innerHTML = '';
-
-    await orderRenderer.render(OrderSearch, {
-      isAuth: checkIsAuthenticated(),
-      renderSignIn: async ({ render, formValues }) => {
-        if (render) {
-          renderSignIn(
-            block,
-            formValues?.email ?? '',
-            formValues?.number ?? '',
-          );
-
-          return false;
-        }
-
-        return true;
-      },
-      routeCustomerOrder: () => rootLink(CUSTOMER_ORDER_DETAILS_PATH),
-      routeGuestOrder: () => rootLink(ORDER_DETAILS_PATH),
-      onError: async (errorInformation) => {
-        console.info('errorInformation', errorInformation);
-      },
-    })(block);
-  });
-
+/**
+ * Render the order search form in a block.
+ * @param {HTMLElement} block Block to render the form in.
+ * @returns {Promise<void>}
+ */
+async function renderOrderSearch(block) {
   await orderRenderer.render(OrderSearch, {
     isAuth: checkIsAuthenticated(),
     renderSignIn: async ({ render, formValues }) => {
@@ -75,4 +50,18 @@ export default async function decorate(block) {
       console.info('errorInformation', errorInformation);
     },
   })(block);
+}
+
+export default async function decorate(block) {
+  block.innerHTML = '';
+
+  events.on('order/data', async (order) => {
+    if (!order) return;
+
+    block.innerHTML = '';
+
+    await renderOrderSearch(block);
+  });
+
+  await renderOrderSearch(block);
 }

@@ -15,7 +15,6 @@ const ADDRESS_INPUT_DEBOUNCE_TIME = 500;
 const CHECKOUT_BLOCK = 'checkout__block';
 const CHECKOUT_ERROR_CLASS = 'checkout__content--error';
 const CHECKOUT_HEADER_CLASS = 'checkout-header';
-const ORDER_CONFIRMATION_BLOCK = 'order-confirmation__block';
 
 // Event bus events
 const ORDER_PLACED_EVENT = 'order/placed';
@@ -56,7 +55,6 @@ export {
   CHECKOUT_BLOCK,
   CHECKOUT_ERROR_CLASS,
   CHECKOUT_HEADER_CLASS,
-  ORDER_CONFIRMATION_BLOCK,
 
   // Event bus events
   ORDER_PLACED_EVENT,

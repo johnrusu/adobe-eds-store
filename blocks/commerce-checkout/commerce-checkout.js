@@ -92,6 +92,7 @@ import '../../scripts/initializers/payment-services.js';
 // Checkout success block import and CSS preload
 import { renderCheckoutSuccess, preloadCheckoutSuccess } from '../commerce-checkout-success/commerce-checkout-success.js';
 import { handleStripePayment } from './stripe-flow.js';
+import { STRIPE_PAYMENT_METHOD_CODE } from '../stripe-shared/constants.js';
 
 preloadCheckoutSuccess();
 
@@ -230,21 +231,6 @@ export default async function decorate(block) {
     { name: BILLING_FORM_NAME, ref: billingFormRef },
   ]);
 
-  // Express Checkout keeps the wallets covered until this reports ready, so it
-  // must stay a pure read. validateForms() renders field errors and scrolls,
-  // which would fire on every cart update rather than on a wallet click.
-  const isFormReady = (name) => {
-    const form = document.forms[name];
-    return !form
-      || Array.from(form.elements).every((el) => !el.willValidate || el.validity.valid);
-  };
-
-  const handleExpressReadiness = () => [
-    SHIPPING_FORM_NAME,
-    BILLING_FORM_NAME,
-    TERMS_AND_CONDITIONS_FORM_NAME,
-  ].every(isFormReady);
-
   // `inert` blocks mouse, keyboard and assistive-tech interaction with the whole
   // subtree, including the Stripe iframe, which the overlay spinner alone does not.
   let isPlacingOrder = false;
@@ -281,7 +267,7 @@ export default async function decorate(block) {
         // Submit Payment Services credit card form
         await creditCardFormRef.current.submit();
       }
-      if (code === 'oope_stripe' && !await handleStripePayment(cartId)) {
+      if (code === STRIPE_PAYMENT_METHOD_CODE && !await handleStripePayment(cartId)) {
         return;
       }
       // Place order
@@ -342,7 +328,6 @@ export default async function decorate(block) {
     renderPaymentMethods($paymentMethods, creditCardFormRef, {
       handleExpressValidation,
       handleExpressShippingValidation,
-      handleExpressReadiness,
     }),
 
     renderBillingAddressFormSkeleton($billingForm),

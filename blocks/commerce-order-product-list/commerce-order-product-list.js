@@ -3,6 +3,7 @@ import { OrderProductList } from '@dropins/storefront-order/containers/OrderProd
 import GiftOptions from '@dropins/storefront-cart/containers/GiftOptions.js';
 import { render as CartProvider } from '@dropins/storefront-cart/render.js';
 import { tryRenderAemAssetsImage } from '@dropins/tools/lib/aem/assets.js';
+import { swatchImageSlot } from '../../scripts/swatch-image-slot.js';
 
 // Initialize
 import '../../scripts/initializers/order.js';
@@ -46,19 +47,7 @@ export default async function decorate(block) {
           dataSource: 'order',
           isEditable: false,
           slots: {
-            SwatchImage: (swatchCtx) => {
-              const { defaultImageProps, imageSwatchContext } = swatchCtx;
-              tryRenderAemAssetsImage(swatchCtx, {
-                alias: imageSwatchContext.label,
-                imageProps: defaultImageProps,
-                wrapper: document.createElement('span'),
-
-                params: {
-                  width: defaultImageProps.width,
-                  height: defaultImageProps.height,
-                },
-              });
-            },
+            SwatchImage: swatchImageSlot,
           },
         })(giftOptions);
 
