@@ -153,11 +153,29 @@
   --commerce-field-border-color: var(--color-neutral-400);
   --commerce-field-border-hover-color: var(--color-neutral-600);
 
+  /* Elevation: raised cards/dropdowns, and round buttons floating on images */
+  --commerce-raised-shadow: 0 8px 24px rgb(0 0 0 / 8%);
+  --commerce-floating-shadow: 0 2px 6px rgb(0 0 0 / 8%);
+
+  /* Action links (Edit, Remove, View all...): one look everywhere */
+  --commerce-action-color: var(--color-brand-500);
+  --commerce-action-hover-color: var(--color-brand-600);
+  --commerce-action-icon-size: 16px;
+  --commerce-action-gap: var(--spacing-xxsmall);
+
   /* Selected option (swatches, addresses, segmented choice): a tint, never a border */
   --commerce-selected-background: color-mix(in srgb, var(--color-brand-500) 8%, var(--color-neutral-50));
   --commerce-selected-text: var(--color-brand-600);
-  --commerce-calendar-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
-  --commerce-selected-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+
+  /* Icons (masks): drawn in currentcolor via `mask: var(--commerce-icon-*)` */
+  --commerce-icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E");
+  --commerce-icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+  --commerce-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --commerce-image-check-on-brand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --commerce-icon-mail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E");
+  --commerce-icon-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
+  --commerce-icon-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M8 6V4h8v2'/%3E%3Cpath d='M19 6l-1 14H6L5 6'/%3E%3Cpath d='M10 11v6M14 11v6'/%3E%3C/svg%3E");
+  --commerce-icon-edit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E");
 
   /* Header bar */
   --header-background: var(--color-neutral-200);
@@ -852,15 +870,6 @@ body .dropin-card--secondary {
   background-color: var(--commerce-panel-background);
 }
 
-body .dropin-card .dropin-header-container__divider {
-  display: none;
-}
-
-/* The rule used to space the title from the content; keep that gap without it */
-body .dropin-card .dropin-header-container {
-  margin-bottom: var(--spacing-small);
-}
-
 body .dropin-card .dropin-header-container__title {
   color: var(--color-neutral-800);
   font: var(--type-headline-2-strong-font);
@@ -959,7 +968,7 @@ body .account-orders-list-card .account-orders-list-card__content > p:first-of-t
   height: 16px;
   background-color: currentcolor;
   content: "";
-  mask: var(--commerce-calendar-icon) center / contain no-repeat;
+  mask: var(--commerce-icon-calendar) center / contain no-repeat;
 }
 
 body .account-orders-list-card .account-orders-list-card__content > p[data-testid="itemsAmount"] {
@@ -1053,50 +1062,6 @@ body .account-customer-information-card__content p {
   line-height: 1.6;
 }
 
-body .account-orders-list-action--minifiedView .dropin-card,
-body .order-returns-list-content__actions .dropin-card {
-  border: 0;
-  background: transparent;
-}
-
-body .account-orders-list-action--minifiedView .dropin-card__content,
-body .order-returns-list-content__actions .dropin-card__content {
-  padding: var(--spacing-xsmall) 0;
-}
-
-body .account-orders-list-action--minifiedView .account-orders-list-action__card-wrapper,
-body .order-returns-list-content__card .order-returns-list-content__card-wrapper {
-  justify-content: flex-start;
-  gap: var(--spacing-xxsmall);
-  height: auto;
-}
-
-body .account-orders-list-action__card-wrapper > p,
-body .account-orders-list-action--minifiedView p,
-body .order-returns-list-content__card-wrapper > p,
-body .account-orders-list-action__card-wrapper svg,
-body .order-returns-list-content__card-wrapper svg {
-  color: var(--color-brand-500);
-  font: var(--type-body-2-strong-font);
-  letter-spacing: var(--type-body-2-strong-letter-spacing);
-}
-
-body .account-actions-address {
-  height: auto;
-  padding: var(--spacing-xsmall) 0;
-  border: 0;
-  background: transparent;
-  justify-content: flex-start;
-  gap: var(--spacing-xxsmall);
-}
-
-body .account-actions-address .account-actions-address__title,
-body .account-actions-address svg {
-  color: var(--color-brand-500);
-  font: var(--type-body-2-strong-font);
-  letter-spacing: var(--type-body-2-strong-letter-spacing);
-}
-
 /* Page and section titles from drop-ins: never a rule underneath */
 body .dropin-header-container__divider,
 body .dropin-header-container > .dropin-divider {
@@ -1133,20 +1098,24 @@ body .account-address-card .dropin-card__content {
   padding: var(--commerce-panel-padding);
 }
 
+/* Card text: name is the title; address and phone are quieter */
+body .account-address-card .account-address-card__description p:nth-child(-n + 2) {
+  color: var(--color-neutral-900);
+  font: var(--type-body-1-strong-font);
+  letter-spacing: var(--type-body-1-strong-letter-spacing);
+}
+
+body .account-address-card .account-address-card__description p:nth-child(n + 3) {
+  color: var(--color-neutral-700);
+  font: var(--type-body-2-default-font);
+  letter-spacing: var(--type-body-2-default-letter-spacing);
+}
+
 body .account-address-card .account-address-card__labels {
   flex-wrap: wrap;
   gap: var(--spacing-xxsmall);
 }
 
-body .account-addresses-wrapper:not(.account-addresses-wrapper--select-view):has(> .account-address-card) {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--commerce-panel-gap);
-}
-
-body .account-addresses-wrapper:not(.account-addresses-wrapper--select-view) > :not(.account-address-card) {
-  grid-column: 1 / -1;
-}
 
 /* ==========================================================================
    Returns list: same panel-with-rows pattern and row layout as orders
@@ -1315,34 +1284,13 @@ body .account-addresses-wrapper--select-view input[type="radio"]:checked + .acco
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--color-brand-500) var(--commerce-selected-check) center / 16px no-repeat;
+  background: var(--color-brand-500) var(--commerce-image-check-on-brand) center / 16px no-repeat;
   content: "";
-}
-
-body .account-addresses-wrapper--select-view .account-address-card .account-address-card__description p {
-  line-height: 1.6;
 }
 
 body .account-addresses-wrapper--select-view input[type="radio"]:focus-visible + .account-addresses-wrapper__label > .account-address-card {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
-}
-
-body .account-addresses-wrapper--select-view input[type="radio"] + .account-addresses-wrapper__label > .account-actions-address.account-actions-address--address {
-  height: auto;
-  padding: var(--spacing-medium);
-  border: var(--shape-border-width-1) dashed var(--color-brand-500);
-  border-radius: var(--commerce-panel-radius);
-  background-color: var(--commerce-panel-background);
-}
-
-body .account-addresses-wrapper--select-view input[type="radio"] + .account-addresses-wrapper__label > .account-actions-address.account-actions-address--address:hover {
-  background-color: var(--commerce-selected-background);
-}
-
-body .account-addresses-wrapper--select-view .account-actions-address--address .account-actions-address__title,
-body .account-addresses-wrapper--select-view .account-actions-address--address svg {
-  color: var(--color-brand-500);
 }
 
 /* ==========================================================================
@@ -1389,6 +1337,362 @@ body .dropin-pagination .dropin-pagination_list-item--active span {
     color: var(--color-neutral-50);
     font: var(--type-body-2-strong-font);
 }
+
+/* ==========================================================================
+   "Feature unavailable" notices (e.g. seller assisted purchasing): a quiet
+   info row in the subtle panel, not a centred empty-state heading
+   ========================================================================== */
+body .account-seller-assisted-buying-settings-control__alert .dropin-card,
+body .account-seller-assisted-buying-activity-table__alert .dropin-card {
+  border: var(--commerce-panel-border);
+  border-radius: var(--commerce-panel-radius);
+  background: var(--commerce-subtle-background);
+}
+
+body .account-seller-assisted-buying-settings-control__alert .dropin-card__content,
+body .account-seller-assisted-buying-activity-table__alert .dropin-card__content {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--spacing-xsmall);
+  padding: var(--spacing-small) var(--spacing-medium);
+}
+
+body .account-seller-assisted-buying-settings-control__alert .dropin-card__content::before,
+body .account-seller-assisted-buying-activity-table__alert .dropin-card__content::before {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background-color: var(--color-neutral-700);
+  content: "";
+  mask: var(--commerce-icon-info) center / contain no-repeat;
+}
+
+body .account-seller-assisted-buying-settings-control__alert .dropin-illustrated-message__heading,
+body .account-seller-assisted-buying-activity-table__alert .dropin-illustrated-message__heading {
+  margin: 0;
+  color: var(--color-neutral-700);
+  font: var(--type-body-2-default-font);
+  letter-spacing: var(--type-body-2-default-letter-spacing);
+  text-align: left;
+}
+
+/* The drop-in stretches these wrappers to the viewport; size them to the notice */
+body .account-seller-assisted-buying-settings-control__alert,
+body .account-seller-assisted-buying-activity-table__alert,
+body .account-seller-assisted-buying-settings-control__alert .dropin-illustrated-message,
+body .account-seller-assisted-buying-activity-table__alert .dropin-illustrated-message {
+  height: auto;
+}
+
+body .commerce-seller-assisted-buying-activity {
+  margin-top: var(--spacing-small);
+}
+
+/* ==========================================================================
+   Empty lists (no orders / returns / addresses): one panel, quiet icon, normal text
+   ========================================================================== */
+
+/* The drop-in gives these height: 100%, which can stretch them to the viewport */
+body .account-empty-list,
+body .order-empty-list {
+  height: auto;
+}
+
+body .account-empty-list .dropin-card,
+body .order-empty-list .dropin-card {
+  border: var(--commerce-panel-border);
+  border-radius: var(--commerce-panel-radius);
+  background: var(--commerce-panel-background);
+}
+
+body .account-empty-list .dropin-card__content,
+body .order-empty-list .dropin-card__content {
+  padding: var(--spacing-xbig) var(--commerce-panel-padding);
+}
+
+body .account-empty-list .dropin-card__content svg,
+body .order-empty-list .dropin-card__content svg {
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--spacing-small);
+  color: var(--color-neutral-500);
+}
+
+body .order-empty-list .dropin-card__content svg path {
+  fill: var(--color-neutral-500);
+}
+
+/* Unrelated to the order-card `p` rules above; the components never overlap */
+/* stylelint-disable no-descending-specificity */
+body .account-empty-list .dropin-card__content p,
+body .order-empty-list .dropin-card__content p {
+  color: var(--color-neutral-800);
+  font: var(--type-body-1-strong-font);
+  letter-spacing: var(--type-body-1-strong-letter-spacing);
+}
+/* stylelint-enable no-descending-specificity */
+
+/* My account mini sections: same panel as a compact row */
+body .account-empty-list.account-empty-list--minified .dropin-card__content,
+body .order-empty-list.order-empty-list--minified .dropin-card__content {
+  padding: var(--spacing-small) var(--commerce-panel-padding);
+}
+
+body .account-empty-list.account-empty-list--minified .dropin-card__content svg,
+body .order-empty-list.order-empty-list--minified .dropin-card__content svg {
+  width: 24px;
+  height: 24px;
+  margin: 0 var(--spacing-xsmall) 0 0;
+}
+
+/* Selectors below target separate drop-in components; the order is intentional */
+/* stylelint-disable no-descending-specificity */
+
+/* Full-page titles (Orders, Returns, Addresses): large, with room before the list.
+   The "...-header" modifier only exists on the My account mini sections. */
+body .account-orders-list-header-title:not(.account-orders-list-header),
+body .account-addresses-header-title:not(.account-addresses-header),
+body .order-returns-list-content .order-returns__header--full-size {
+  margin-bottom: var(--spacing-medium);
+}
+
+body .account-orders-list-header-title:not(.account-orders-list-header) .dropin-header-container__title,
+body .account-addresses-header-title:not(.account-addresses-header) .dropin-header-container__title,
+body .order-returns__header--full-size .dropin-header-container__title {
+  font: var(--type-headline-1-font);
+  letter-spacing: var(--type-headline-1-letter-spacing);
+}
+
+/* Account settings card. Phones: details, then the actions row.
+   600px+: actions on the same row as the details, top right. */
+body .account-customer-information-card__wrapper {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-small);
+}
+
+body .account-customer-information-card .account-customer-information-card__actions {
+  grid-row: 2;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--spacing-medium);
+  margin-left: 0;
+}
+
+body .account-customer-information-card__content {
+  grid-row: 1;
+}
+
+@media (min-width: 600px) {
+  body .account-customer-information-card__wrapper {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  body .account-customer-information-card .account-customer-information-card__actions {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: start;
+  }
+
+  body .account-customer-information-card__content {
+    grid-column: 1;
+  }
+}
+
+body .account-customer-information-card__content p:first-child,
+body .account-customer-information-card__content p:nth-child(2) {
+  color: var(--color-neutral-900);
+  font: var(--type-body-1-strong-font);
+  letter-spacing: var(--type-body-1-strong-letter-spacing);
+}
+
+/* Email and creation date: small icon + quieter text */
+body .account-customer-information-card__content p[data-testid^="email"],
+body .account-customer-information-card__content p:last-child {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xsmall);
+  clear: both;
+  color: var(--color-neutral-700);
+  font: var(--type-body-2-default-font);
+  letter-spacing: var(--type-body-2-default-letter-spacing);
+}
+
+body .account-customer-information-card__content p[data-testid^="email"]::before {
+  mask: var(--commerce-icon-mail) center / contain no-repeat;
+}
+
+body .account-customer-information-card__content p:last-child::before {
+  mask: var(--commerce-icon-calendar) center / contain no-repeat;
+}
+
+body .account-customer-information-card__content p[data-testid^="email"]::before,
+body .account-customer-information-card__content p:last-child::before {
+  flex: none;
+  width: var(--commerce-action-icon-size);
+  height: var(--commerce-action-icon-size);
+  background-color: currentcolor;
+  content: "";
+}
+
+/* stylelint-enable no-descending-specificity */
+
+/* Selectors below target separate drop-in components; the order is intentional */
+/* stylelint-disable no-descending-specificity */
+
+/* ==========================================================================
+   Action links: Edit, Remove, Change password, View all..., Move to wishlist,
+   Gift options. One look everywhere (tokens --commerce-action-*).
+   ========================================================================== */
+
+/* Drop-ins wrap some "View all" links in a card: flatten it */
+body .account-orders-list-action--minifiedView .dropin-card,
+body .order-returns-list-content__actions .dropin-card {
+  border: 0;
+  background: transparent;
+}
+
+body .account-orders-list-action--minifiedView .dropin-card__content,
+body .order-returns-list-content__actions .dropin-card__content {
+  padding: 0;
+}
+
+body .account-address-card__action button,
+body .account-customer-information-card__actions button,
+body .account-actions-address.account-actions-address--viewall,
+body .account-orders-list-action--minifiedView .account-orders-list-action__card-wrapper,
+body .order-returns-list-content__actions .order-returns-list-content__card-wrapper,
+body .cart__action--wishlist-toggle .dropin-button,
+body .cart-item-edit-link .dropin-button,
+body .dropin-cart-item__footer button,
+body .dropin-cart-item__footer .dropin-accordion-section__heading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--commerce-action-gap);
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--commerce-action-color);
+  font: var(--type-body-2-strong-font);
+  letter-spacing: var(--type-body-2-strong-letter-spacing);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* "View all" links sit a little below their list */
+body .account-actions-address.account-actions-address--viewall,
+body .account-orders-list-action--minifiedView,
+body .order-returns-list-content__actions:has(.order-returns-list-content__card-wrapper) {
+  margin-top: var(--spacing-xsmall);
+}
+
+/* Text and icons inside an action link follow it */
+body .account-actions-address--viewall .account-actions-address__title,
+body .account-orders-list-action__card-wrapper > p,
+body .order-returns-list-content__card-wrapper > p,
+body .dropin-cart-item__footer .dropin-accordion-section__title,
+body .dropin-cart-item__footer .dropin-accordion-section__title span {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+body .account-actions-address--viewall svg,
+body .account-orders-list-action__card-wrapper svg,
+body .order-returns-list-content__card-wrapper svg,
+body .cart__action--wishlist-toggle .dropin-button svg,
+body .cart-item-edit-link .dropin-button svg,
+body .dropin-cart-item__footer .dropin-accordion-section__heading svg {
+  flex: none;
+  width: var(--commerce-action-icon-size);
+  height: var(--commerce-action-icon-size);
+  color: inherit;
+}
+
+/* Mask icons for actions that have no icon of their own */
+body .account-address-card__action button::before,
+body .account-customer-information-card__actions button::before {
+  flex: none;
+  width: var(--commerce-action-icon-size);
+  height: var(--commerce-action-icon-size);
+  background-color: currentcolor;
+  content: "";
+}
+
+body .account-address-card__action .account-address-card__action--editbutton::before,
+body .account-customer-information-card__actions button:last-child::before {
+  mask: var(--commerce-icon-edit) center / contain no-repeat;
+}
+
+body .account-address-card__action button:not(.account-address-card__action--editbutton)::before {
+  mask: var(--commerce-icon-trash) center / contain no-repeat;
+}
+
+body .account-customer-information-card__actions button:first-child::before {
+  mask: var(--commerce-icon-lock) center / contain no-repeat;
+}
+
+body .account-address-card__action button:hover,
+body .account-customer-information-card__actions button:hover,
+body .account-actions-address.account-actions-address--viewall:hover,
+body .account-orders-list-action--minifiedView:hover .account-orders-list-action__card-wrapper,
+body .order-returns-list-content__actions:hover .order-returns-list-content__card-wrapper,
+body .cart__action--wishlist-toggle .dropin-button:hover,
+body .cart-item-edit-link .dropin-button:hover,
+body .dropin-cart-item__footer button:hover,
+body .dropin-cart-item__footer .dropin-accordion-section__heading:hover {
+  color: var(--commerce-action-hover-color);
+}
+
+/* Destructive action */
+body .account-address-card__action button:not(.account-address-card__action--editbutton):hover {
+  color: var(--color-alert-800);
+}
+
+/* ==========================================================================
+   Add tile: "Create new" address and checkout "Use a different address"
+   ========================================================================== */
+body .account-actions-address.account-actions-address--address,
+body .commerce-checkout .account-addresses-wrapper--select-view input[type="radio"] + .account-addresses-wrapper__label > .account-actions-address.account-actions-address--address {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--commerce-action-gap);
+  width: 100%;
+  height: auto;
+  padding: var(--spacing-medium);
+  border: var(--shape-border-width-1) dashed var(--commerce-action-color);
+  border-radius: var(--commerce-panel-radius);
+  background-color: var(--commerce-panel-background);
+  color: var(--commerce-action-color);
+  cursor: pointer;
+}
+
+body .account-actions-address.account-actions-address--address:hover,
+body .commerce-checkout .account-addresses-wrapper--select-view input[type="radio"] + .account-addresses-wrapper__label > .account-actions-address.account-actions-address--address:hover {
+  background-color: var(--commerce-selected-background);
+}
+
+body .account-actions-address--address .account-actions-address__title {
+  color: inherit;
+  font: var(--type-body-2-strong-font);
+  letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+
+body .account-actions-address--address svg {
+  width: var(--commerce-action-icon-size);
+  height: var(--commerce-action-icon-size);
+  color: inherit;
+}
+
+/* stylelint-enable no-descending-specificity */
 
 /* ==========================================================================
    Inline alerts: shared radius and a 1px border; status colours stay
@@ -1489,32 +1793,4 @@ body .dropin-cart-item__footer > div:has(> div > div:empty:only-child) {
   display: none;
 }
 
-/* Gift options toggle reads as an action, matching "Move to wishlist" */
-body .dropin-cart-item__footer .dropin-accordion-section__heading {
-  margin: 0;
-  color: var(--color-brand-500);
-  cursor: pointer;
-}
-
-body .dropin-cart-item__footer .dropin-accordion-section__title,
-body .dropin-cart-item__footer .dropin-accordion-section__title span {
-  color: var(--color-brand-500);
-  font: var(--type-body-2-strong-font);
-  letter-spacing: var(--type-body-2-strong-letter-spacing);
-}
-
-body .dropin-cart-item__footer .dropin-accordion-section__heading .dropin-icon {
-  color: var(--color-brand-500);
-}
-
-body .cart-item-edit-link .dropin-button,
-body .cart__action--wishlist-toggle .dropin-button,
-body .dropin-cart-item__footer button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xxsmall);
-  padding: 0;
-  font: var(--type-body-2-strong-font);
-  letter-spacing: var(--type-body-2-strong-letter-spacing);
-}
 /* stylelint-enable no-descending-specificity */

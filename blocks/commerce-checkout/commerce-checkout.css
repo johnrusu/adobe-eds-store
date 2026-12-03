@@ -405,11 +405,6 @@ main:has(.section.commerce-page-intro) .commerce-checkout .checkout__heading {
     margin: 0 0 var(--spacing-medium) 0;
 }
 
-.checkout__shipping-form .dropin-header-container .dropin-divider,
-.checkout__billing-form .dropin-header-container .dropin-divider {
-    display: none;
-}
-
 @media only screen and (min-width: 320px) and (max-width: 768px) {
     .checkout__main,
     .checkout__aside {

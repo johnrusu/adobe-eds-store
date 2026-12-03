@@ -2,11 +2,7 @@ body.columns main > .section > div.commerce-account-header-wrapper {
     margin-bottom: 0;
 }
 
-/* Page title without a rule underneath; cards below carry the structure */
-.commerce-account-header .dropin-header-container__divider {
-    display: none;
-}
-
+/* Page title (the rule underneath is removed globally in styles.css) */
 .commerce-account-header .dropin-header-container__title {
     font: var(--type-headline-1-font);
     letter-spacing: var(--type-headline-1-letter-spacing);

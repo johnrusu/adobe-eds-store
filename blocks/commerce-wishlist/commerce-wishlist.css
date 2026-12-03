@@ -57,3 +57,166 @@
   #signin-form {
     width: 800px;
   }
+
+/* ==========================================================================
+   Wishlist items: the same product card as the shop page (product-list-page.css):
+   panel box, image on the soft grey square, "name | price", full-width button,
+   and the item's round action button floating on the image corner.
+   ========================================================================== */
+.commerce-wishlist .wishlist-wishlist__heading-text {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-xsmall);
+    margin: 0;
+    color: var(--color-neutral-800);
+    font: var(--type-headline-2-strong-font);
+    letter-spacing: var(--type-headline-2-strong-letter-spacing);
+}
+
+.commerce-wishlist .wishlist-wishlist__heading-count {
+    color: var(--color-neutral-700);
+    font: var(--type-body-2-default-font);
+    letter-spacing: var(--type-body-2-default-letter-spacing);
+}
+
+.commerce-wishlist .wishlist-wishlist__content:not(.wishlist-wishlist__content--empty) {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--spacing-small);
+    padding: var(--spacing-medium) 0;
+}
+
+.commerce-wishlist .wishlist-product-item {
+    position: relative;
+    align-self: start;
+    overflow: hidden;
+    margin: 0;
+    border: var(--commerce-panel-border);
+    border-radius: var(--commerce-panel-radius);
+    background: var(--commerce-panel-background);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.commerce-wishlist .wishlist-product-item:hover {
+    border-color: var(--commerce-field-border-color);
+    box-shadow: var(--commerce-raised-shadow);
+}
+
+/* Image full width on top; then "name | price"; then the button */
+.commerce-wishlist .wishlist-product-item__content {
+    gap: var(--spacing-xsmall);
+    padding-bottom: var(--spacing-small);
+}
+
+.commerce-wishlist .wishlist-product-item__content > * {
+    margin-inline: var(--spacing-small);
+}
+
+.commerce-wishlist .wishlist-product-item__content .wishlist-product-item-image {
+    margin: 0 0 var(--spacing-xsmall);
+    background: var(--commerce-subtle-background);
+}
+
+.commerce-wishlist .wishlist-product-item-image .image-carousel {
+    padding: 0 0 var(--spacing-medium);
+}
+
+.commerce-wishlist .wishlist-product-item-image .image-carousel > div {
+    max-width: none;
+}
+
+.commerce-wishlist .image-carousel .image-carousel-image {
+    height: auto;
+    padding: 0;
+    aspect-ratio: 1;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+}
+
+/* Image dots: same pill style as the home carousel, neutral for a light background */
+.commerce-wishlist .image-switcher-area .image-switcher {
+    width: 8px;
+    height: 8px;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--color-neutral-400);
+    transition: background-color 0.2s, width 0.2s;
+}
+
+.commerce-wishlist .image-switcher-area .image-switcher-active {
+    width: 24px;
+    background-color: var(--color-neutral-800);
+}
+
+/* The title row holds the name, the price and the remove button */
+.commerce-wishlist .wishlist-product-item__content .wishlist-product-item__title {
+    position: static;
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-small);
+}
+
+.commerce-wishlist a.wishlist-product-item-name {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    color: var(--color-neutral-900);
+    font: var(--type-body-1-strong-font);
+    letter-spacing: var(--type-body-1-strong-letter-spacing);
+    text-decoration: none;
+}
+
+.commerce-wishlist a.wishlist-product-item-name:hover {
+    color: var(--color-brand-500);
+}
+
+.commerce-wishlist .wishlist-product-item__content .wishlist-product-item-price {
+    margin-left: auto;
+    color: var(--color-neutral-900);
+    font: var(--type-body-1-strong-font);
+    letter-spacing: var(--type-body-1-strong-letter-spacing);
+    white-space: nowrap;
+}
+
+/* Remove: round button floating on the image corner, like the shop card's heart */
+.commerce-wishlist .wishlist-product-item__content .wishlist-product-item-button__remove {
+    position: absolute;
+    top: var(--spacing-small);
+    right: var(--spacing-small);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--commerce-control-height);
+    height: var(--commerce-control-height);
+    padding: 0;
+    border: var(--commerce-panel-border);
+    border-radius: 50%;
+    background: var(--commerce-panel-background);
+    box-shadow: var(--commerce-floating-shadow);
+    color: var(--color-brand-500);
+}
+
+.commerce-wishlist .wishlist-product-item__content .wishlist-product-item-button__remove:hover {
+    border-color: var(--commerce-field-border-hover-color);
+    color: var(--color-alert-800);
+}
+
+.commerce-wishlist .wishlist-product-item-button__remove svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* Main button: full width, same height as the shop card's Add to cart */
+.commerce-wishlist .wishlist-product-item__content > .dropin-button,
+.commerce-wishlist .wishlist-product-item-move-to-cart {
+    margin-top: var(--spacing-xsmall);
+}
+
+/* The drop-in sets margin-right: 0 on primary buttons; match the card's side margins */
+.commerce-wishlist .wishlist-product-item__content a.dropin-button.dropin-button--primary {
+    box-sizing: border-box;
+    min-height: var(--commerce-control-height);
+    margin-inline: var(--spacing-small);
+    padding-block: 0;
+}
+

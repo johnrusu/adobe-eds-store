@@ -28,7 +28,7 @@
 
 .block.product-list-page .dropin-product-item-card:hover {
     border-color: var(--commerce-field-border-color);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 8%);
+    box-shadow: var(--commerce-raised-shadow);
 }
 
 .block.product-list-page .dropin-product-item-card:focus-within {
@@ -345,7 +345,7 @@
     padding: 0 !important;
     background: var(--commerce-panel-background) !important;
     color: var(--color-brand-500) !important;
-    box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
+    box-shadow: var(--commerce-floating-shadow);
 }
 
 .block.product-list-page

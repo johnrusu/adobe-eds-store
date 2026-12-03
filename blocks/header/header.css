@@ -651,7 +651,7 @@ header .nav-search-input .search_autocomplete .popover-container {
         top: calc(var(--nav-height) - var(--spacing-xsmall));
         border: var(--commerce-panel-border);
         border-radius: var(--commerce-panel-radius);
-        box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+        box-shadow: var(--commerce-raised-shadow);
     }
 
     header nav .minicart-panel {

@@ -1,1 +1,41 @@
-/* stylelint-disable no-empty-source */
+/* Address book page: cards in a responsive grid, equal height, actions at the bottom.
+   Card look, text, action links and the "Create new" tile are shared in styles.css. */
+.commerce-addresses .account-addresses-wrapper:has(> .account-address-card) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  align-items: stretch;
+  gap: var(--commerce-panel-gap);
+}
+
+.commerce-addresses .account-addresses-wrapper:has(> .account-address-card) > :not(.account-address-card) {
+  grid-column: 1 / -1;
+}
+
+.commerce-addresses .account-address-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.commerce-addresses .account-address-card .dropin-card__content {
+  flex: 1;
+  box-sizing: border-box;
+  align-content: start;
+  grid-template:
+    "description" auto
+    "labels" auto
+    "action" 1fr / 1fr;
+  gap: var(--spacing-small) 0;
+}
+
+/* Actions at the bottom: Edit first, then Remove */
+.commerce-addresses .account-address-card .account-address-card__action {
+  align-self: end;
+  justify-content: flex-start;
+  gap: var(--spacing-medium);
+  margin-top: var(--spacing-xsmall);
+}
+
+.commerce-addresses .account-address-card .account-address-card__action--editbutton {
+  order: -1;
+  margin-left: 0;
+}

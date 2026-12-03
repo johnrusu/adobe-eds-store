@@ -13,11 +13,7 @@ body.columns main > .section > div.commerce-order-header-wrapper {
     letter-spacing: var(--type-body-2-strong-letter-spacing);
 }
 
-/* Page title: no rule underneath (sections below are panels) */
-.commerce-order-header .dropin-header-container__divider {
-    display: none;
-}
-
+/* Page title (the rule underneath is removed globally in styles.css) */
 .commerce-order-header .dropin-header-container__title {
     font: var(--type-headline-1-font);
     letter-spacing: var(--type-headline-1-letter-spacing);

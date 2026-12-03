@@ -1,14 +1,4 @@
-/* Orders list: same page title, panels and spacing as the rest of the account area */
-
-/* Title without a rule underneath */
-.commerce-orders-list .dropin-header-container__divider {
-    display: none;
-}
-
-.commerce-orders-list .dropin-header-container__title {
-    font: var(--type-headline-1-font);
-    letter-spacing: var(--type-headline-1-letter-spacing);
-}
+/* Orders list: title and row layout are shared in styles.css */
 
 /* Date range filter */
 .commerce-orders-list .account-orders-list__date-select {
