@@ -866,6 +866,78 @@ body .dropin-card .dropin-header-container__title {
   letter-spacing: var(--type-headline-2-strong-letter-spacing);
 }
 
+/* Generic selectors (p, body.columns div) trip this rule; drop-in classes do not overlap */
+/* stylelint-disable no-descending-specificity */
+
+/* ==========================================================================
+   Account pages: compact card text, and "View all ..." actions as link rows
+   (not extra bordered cards)
+   ========================================================================== */
+body .account-orders-list-card .account-orders-list-card__content p,
+body .account-orders-list-card .account-orders-list-card__content div {
+  margin: 0 0 var(--spacing-xxsmall);
+  color: var(--color-neutral-700);
+  font: var(--type-body-2-default-font);
+  letter-spacing: var(--type-body-2-default-letter-spacing);
+}
+
+body .account-orders-list-card .account-orders-list-card__content > div:first-child {
+  margin-bottom: var(--spacing-xsmall);
+  color: var(--color-neutral-900);
+  font: var(--type-body-1-strong-font);
+  letter-spacing: var(--type-body-1-strong-letter-spacing);
+}
+
+body .account-address-card .account-address-card__description p,
+body .account-customer-information-card__content p {
+  line-height: 1.6;
+}
+
+body .account-orders-list-action--minifiedView .dropin-card,
+body .order-returns-list-content__actions .dropin-card {
+  border: 0;
+  background: transparent;
+}
+
+body .account-orders-list-action--minifiedView .dropin-card__content,
+body .order-returns-list-content__actions .dropin-card__content {
+  padding: var(--spacing-xsmall) 0;
+}
+
+body .account-orders-list-action--minifiedView .account-orders-list-action__card-wrapper,
+body .order-returns-list-content__card .order-returns-list-content__card-wrapper {
+  justify-content: flex-start;
+  gap: var(--spacing-xxsmall);
+  height: auto;
+}
+
+body .account-orders-list-action__card-wrapper > p,
+body .account-orders-list-action--minifiedView p,
+body .order-returns-list-content__card-wrapper > p,
+body .account-orders-list-action__card-wrapper svg,
+body .order-returns-list-content__card-wrapper svg {
+  color: var(--color-brand-500);
+  font: var(--type-body-2-strong-font);
+  letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+
+body .account-actions-address {
+  height: auto;
+  padding: var(--spacing-xsmall) 0;
+  border: 0;
+  background: transparent;
+  justify-content: flex-start;
+  gap: var(--spacing-xxsmall);
+}
+
+body .account-actions-address .account-actions-address__title,
+body .account-actions-address svg {
+  color: var(--color-brand-500);
+  font: var(--type-body-2-strong-font);
+  letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+/* stylelint-enable no-descending-specificity */
+
 /* ==========================================================================
    Saved-address picker: one card per address, gap between them, clear
    selected state; "Use a different address" reads as an action
