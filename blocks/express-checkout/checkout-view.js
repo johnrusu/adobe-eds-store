@@ -11,6 +11,12 @@ import {
   MINI_CART_PANEL_SELECTOR,
   BLOCKED_CLASS,
   STATUS_PROCESSING_CLASS,
+  BUSY_OVERLAY_CLASS,
+  BUSY_CARD_CLASS,
+  BUSY_SPINNER_CLASS,
+  BUSY_TITLE_CLASS,
+  BUSY_MESSAGE_CLASS,
+  MESSAGES,
   HIDDEN_CLASS,
   LOADING_CLASS,
 } from './constants.js';
@@ -39,6 +45,10 @@ export function createCheckoutView(ctx) {
   const { state, wallets, primaryWallet } = ctx;
   /** @type {Element|null} Mini-cart panel locked while a wallet attempt is active. */
   let lockedPanel = null;
+  /** Cart surfaces cover the whole page while a wallet pays; the checkout page covers its form. */
+  const usesBusyOverlay = Boolean(ctx.location?.walletOwnsAddresses);
+  /** @type {{root: Element, message: Element}|null} Overlay shown while a wallet pays. */
+  let busyOverlay = null;
 
   /**
    * Remove the current inline payment feedback.
@@ -61,6 +71,9 @@ export function createCheckoutView(ctx) {
     if (!state.statusContainer) return null;
     const config = PAYMENT_STATUS[status] || PAYMENT_STATUS.info;
     clearPaymentStatus();
+    if (status === STATUS.INFO) {
+      setBusyMessage(message);
+    }
     state.statusContainer.classList.toggle(STATUS_PROCESSING_CLASS, status === STATUS.INFO);
     try {
       state.statusAlert = await UI.render(InLineAlert, {
@@ -121,13 +134,66 @@ export function createCheckoutView(ctx) {
   }
 
   /**
-   * Toggle the checkout overlay and its accessible busy state, and lock the mini-cart panel
-   * when the wallets are in it.
+   * Replace the progress text of the overlay, when it is showing.
+   * @param {string} message Text under the heading.
+   * @returns {void}
+   */
+  function setBusyMessage(message) {
+    if (busyOverlay) {
+      busyOverlay.message.textContent = message;
+    }
+  }
+
+  /**
+   * Show or remove the full-screen overlay of a cart surface. It sits above the whole page,
+   * the cart menu included, so nothing under it can be clicked, and shows the progress until
+   * the payment ends.
+   * @param {boolean} blocked Whether a wallet attempt is active.
+   * @returns {void}
+   */
+  function setBusyOverlayShown(blocked) {
+    if (!blocked) {
+      busyOverlay?.root.remove();
+      busyOverlay = null;
+      return;
+    }
+    if (busyOverlay) {
+      return;
+    }
+    const root = document.createElement('div');
+    root.className = BUSY_OVERLAY_CLASS;
+    root.setAttribute(ARIA.ROLE, ARIA.ROLE_STATUS);
+    root.setAttribute(ARIA.LIVE, ARIA.LIVE_POLITE);
+    const card = document.createElement('div');
+    card.className = BUSY_CARD_CLASS;
+    const spinner = document.createElement('span');
+    spinner.className = BUSY_SPINNER_CLASS;
+    spinner.setAttribute(ARIA.HIDDEN, ARIA.TRUE);
+    const title = document.createElement('p');
+    title.className = BUSY_TITLE_CLASS;
+    title.textContent = PAYMENT_STATUS.info.heading;
+    const message = document.createElement('p');
+    message.className = BUSY_MESSAGE_CLASS;
+    message.textContent = MESSAGES.PROCESSING;
+    [spinner, title, message].forEach((child) => card.appendChild(child));
+    root.appendChild(card);
+    document.body.appendChild(root);
+    busyOverlay = { root, message };
+  }
+
+  /**
+   * Block the page while a wallet attempt is active: a full-screen overlay on a cart
+   * surface, which also locks the mini-cart panel when the wallets are in it, and the
+   * checkout overlay with its accessible busy state on the checkout page.
    * @param {boolean} blocked Whether to block checkout interaction.
    * @returns {void}
    */
   function setCheckoutBlocked(blocked) {
-    setMiniCartPanelLocked(blocked);
+    if (usesBusyOverlay) {
+      setMiniCartPanelLocked(blocked);
+      setBusyOverlayShown(blocked);
+      return;
+    }
     const target = getBlockingTarget();
     if (!target) {
       return;

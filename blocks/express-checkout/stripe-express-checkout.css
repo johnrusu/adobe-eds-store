@@ -281,3 +281,69 @@ body.stripe-express-checkout-blocked:has(.commerce-cart .cart__express-checkout 
     transform: translate(-50%, -50%) rotate(360deg);
   }
 }
+
+/*
+ * Cart surfaces (cart page, mini-cart): while a wallet pays, one overlay covers the whole
+ * page, the cart menu included, so nothing under it can be clicked. It shows the spinner
+ * and the current step until the payment ends. Stripe's own sheet stays above it.
+ */
+.stripe-express-checkout-busy {
+  align-items: center;
+  background: rgb(255 255 255 / 70%);
+  cursor: progress;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  position: fixed;
+  z-index: 10000;
+}
+
+.stripe-express-checkout-busy-card {
+  background: var(--color-neutral-50, #fff);
+  border: var(--shape-border-width-1, 1px) solid color-mix(in srgb, var(--color-brand-500, #635bff) 35%, transparent);
+  border-radius: var(--shape-border-radius-2, 8px);
+  box-shadow: var(--shape-shadow-2, 0 4px 16px rgb(0 0 0 / 15%));
+  box-sizing: border-box;
+  color: var(--color-neutral-800, #222);
+  max-width: min(360px, calc(100vw - 32px));
+  padding: var(--spacing-big, 24px);
+  text-align: center;
+}
+
+.stripe-express-checkout-busy-spinner {
+  animation: stripe-express-checkout-busy-spin 0.8s linear infinite;
+  border: 4px solid color-mix(in srgb, var(--color-brand-500, #635bff) 25%, transparent);
+  border-radius: 50%;
+  border-top-color: var(--color-brand-500, #635bff);
+  box-sizing: border-box;
+  display: block;
+  height: 36px;
+  margin: 0 auto var(--spacing-small, 12px);
+  width: 36px;
+}
+
+.stripe-express-checkout-busy-title {
+  font: var(--type-body-1-strong-font);
+  margin: 0 0 var(--spacing-xsmall, 4px);
+}
+
+.stripe-express-checkout-busy-message {
+  font: var(--type-body-2-default-font, var(--type-body-1-default-font));
+  margin: 0;
+}
+
+@keyframes stripe-express-checkout-busy-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stripe-express-checkout-busy-spinner {
+    animation-duration: 2s;
+  }
+}

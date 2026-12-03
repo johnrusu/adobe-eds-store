@@ -86,6 +86,16 @@ export const HEADING_CLASS = 'stripe-express-checkout-heading';
 
 export const STATUS_CLASS = 'stripe-express-checkout-status';
 
+/**
+ * Full-screen overlay of a cart surface (cart page, mini-cart) while a wallet pays: the
+ * backdrop, its card, the spinner and the card's two lines of text.
+ */
+export const BUSY_OVERLAY_CLASS = 'stripe-express-checkout-busy';
+export const BUSY_CARD_CLASS = 'stripe-express-checkout-busy-card';
+export const BUSY_SPINNER_CLASS = 'stripe-express-checkout-busy-spinner';
+export const BUSY_TITLE_CLASS = 'stripe-express-checkout-busy-title';
+export const BUSY_MESSAGE_CLASS = 'stripe-express-checkout-busy-message';
+
 /** Added to the status container while it shows the payment progress. */
 export const STATUS_PROCESSING_CLASS = 'stripe-express-checkout-status-processing';
 

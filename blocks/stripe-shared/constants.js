@@ -31,6 +31,7 @@ export const ARIA = Object.freeze({
   LABEL: 'aria-label',
   LIVE: 'aria-live',
   BUSY: 'aria-busy',
+  HIDDEN: 'aria-hidden',
   TRUE: 'true',
   ROLE_SEPARATOR: 'separator',
   ROLE_ALERT: 'alert',

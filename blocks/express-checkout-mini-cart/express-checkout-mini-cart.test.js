@@ -473,6 +473,59 @@ describe('express-checkout-mini-cart EDS block', () => {
     expect(panel.attributes['aria-busy']).toBeUndefined();
   });
 
+  test('covers the whole page with a progress overlay from the wallet click until the payment ends', async () => {
+    const miniCart = loadMiniCart();
+    miniCart.host.className = 'minicart-panel';
+    await renderAndMount(miniCart);
+    const overlay = () => miniCart.document.querySelector('.stripe-express-checkout-busy');
+    const { handlers } = miniCart.wallet('paypal').element;
+
+    expect(overlay()).toBeNull();
+    await handlers.click(sheetEvent());
+    // The overlay is on the page body, outside the mini-cart panel, so it covers the menu too.
+    expect(overlay()).not.toBeNull();
+    expect(overlay().parentElement).toBe(miniCart.document.body);
+    expect(miniCart.document.text()).toContain('Payment processing');
+
+    handlers.cancel();
+    expect(overlay()).toBeNull();
+  });
+
+  test('keeps the progress overlay up, with the current step, until the order is placed', async () => {
+    const miniCart = loadMiniCart();
+    miniCart.host.className = 'minicart-panel';
+    miniCart.mocks.accountApi.getAttributesForm
+      .mockResolvedValue([{ code: 'telephone', required: false }]);
+    await renderAndMount(miniCart, { cart: cartModel(45) });
+    miniCart.mocks.cartApi.refreshCart.mockResolvedValue(cartModel(45));
+    miniCart.mocks.checkoutApi.getCart.mockResolvedValue(checkoutModel({
+      billingAddress: commerceAddress(),
+      shippingAddresses: [commerceAddress()],
+    }));
+    const overlay = () => miniCart.document.querySelector('.stripe-express-checkout-busy');
+    let overlayWhileShowingOrder = null;
+    let messageWhileShowingOrder = '';
+    miniCart.mocks.onOrderPlaced.mockImplementation(async () => {
+      overlayWhileShowingOrder = overlay();
+      messageWhileShowingOrder = overlay()?.querySelector('.stripe-express-checkout-busy-message')
+        ?.textContent;
+    });
+
+    await payWith(miniCart.wallet('paypal'), {
+      billingDetails: {
+        ...walletAddress('Ada Lovelace', '1 Billing Street'),
+        email: 'ada@example.com',
+      },
+      shippingAddress: walletAddress('Ada Lovelace', '2 Shipping Street'),
+      shippingRate: { id: 'flatrate:flatrate' },
+    });
+
+    // Still covering the page while the placed order is shown, then gone.
+    expect(overlayWhileShowingOrder).not.toBeNull();
+    expect(messageWhileShowingOrder).toBe('Payment confirmed. We are creating your order.');
+    expect(overlay()).toBeNull();
+  });
+
   test('unlocks the mini-cart panel when the payment ends', async () => {
     const miniCart = loadMiniCart();
     miniCart.host.className = 'minicart-panel';
