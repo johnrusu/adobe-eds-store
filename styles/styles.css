@@ -156,6 +156,7 @@
   /* Selected option (swatches, addresses, segmented choice): a tint, never a border */
   --commerce-selected-background: color-mix(in srgb, var(--color-brand-500) 8%, var(--color-neutral-50));
   --commerce-selected-text: var(--color-brand-600);
+  --commerce-calendar-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
   --commerce-selected-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
 
   /* Header bar */
@@ -873,19 +874,178 @@ body .dropin-card .dropin-header-container__title {
    Account pages: compact card text, and "View all ..." actions as link rows
    (not extra bordered cards)
    ========================================================================== */
-body .account-orders-list-card .account-orders-list-card__content p,
-body .account-orders-list-card .account-orders-list-card__content div {
-  margin: 0 0 var(--spacing-xxsmall);
+
+/* ==========================================================================
+   Order list (Orders page, My account recent orders): one panel, one row per
+   order (thumbnail | details | chevron), thin divider between rows.
+   Mobile: details stacked. 600px+: status badge and total on the right.
+   ========================================================================== */
+body .account-orders-list-card {
+  margin: 0;
+  border-radius: 0;
+}
+
+body .account-orders-list-card + .account-orders-list-card {
+  border-top: 0;
+}
+
+body .account-orders-list-card:not(.account-orders-list-card + .account-orders-list-card) {
+  border-top-left-radius: var(--commerce-panel-radius);
+  border-top-right-radius: var(--commerce-panel-radius);
+}
+
+body .account-orders-list-card:not(:has(+ .account-orders-list-card)) {
+  margin-bottom: var(--spacing-medium);
+  border-bottom-left-radius: var(--commerce-panel-radius);
+  border-bottom-right-radius: var(--commerce-panel-radius);
+}
+
+body .account-orders-list-card .dropin-card__content {
+  grid-template-areas: "imageList content actions";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--spacing-small);
+  padding: var(--spacing-small) var(--spacing-medium);
+}
+
+body .account-orders-list-card .account-orders-list-card__content {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 6px var(--spacing-xsmall);
+  margin: 0;
+}
+
+body .account-orders-list-card .account-orders-list-card__content > * {
+  grid-column: 1 / -1;
+  margin: 0;
   color: var(--color-neutral-700);
   font: var(--type-body-2-default-font);
   letter-spacing: var(--type-body-2-default-letter-spacing);
 }
 
+/* Status badge */
 body .account-orders-list-card .account-orders-list-card__content > div:first-child {
-  margin-bottom: var(--spacing-xsmall);
+  grid-row: 1;
+  justify-self: start;
+  padding: 2px var(--spacing-xsmall);
+  border-radius: 999px;
+  background: var(--commerce-selected-background);
+  color: var(--commerce-selected-text);
+  font: var(--type-details-caption-1-font);
+  font-weight: 700;
+}
+
+/* Order number */
+body .account-orders-list-card .account-orders-list-card__content > p:nth-of-type(2) {
+  grid-row: 2;
+  margin-bottom: var(--spacing-xxsmall);
   color: var(--color-neutral-900);
-  font: var(--type-body-1-strong-font);
-  letter-spacing: var(--type-body-1-strong-letter-spacing);
+  font: var(--type-body-2-strong-font);
+  letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+
+/* Placed date · item count */
+body .account-orders-list-card .account-orders-list-card__content > p:first-of-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  grid-row: 3;
+}
+
+body .account-orders-list-card .account-orders-list-card__content > p:first-of-type::before {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentcolor;
+  content: "";
+  mask: var(--commerce-calendar-icon) center / contain no-repeat;
+}
+
+body .account-orders-list-card .account-orders-list-card__content > p[data-testid="itemsAmount"] {
+  grid-row: 4;
+}
+
+/* Total */
+body .account-orders-list-card .account-orders-list-card__content > p:has(.dropin-price) {
+  grid-row: 5;
+}
+
+body .account-orders-list-card .account-orders-list-card__content > p:has(.dropin-price) .dropin-price {
+  color: var(--color-neutral-900);
+  font: var(--type-headline-2-strong-font);
+  letter-spacing: var(--type-headline-2-strong-letter-spacing);
+}
+
+/* Thumbnail: first item only, as a rounded tile */
+body .account-orders-list-card .account-orders-list-card__images {
+  width: 48px;
+  overflow: hidden;
+  margin: 0;
+}
+
+body .account-orders-list-card .account-orders-list-card__images img {
+  width: 48px;
+  height: 48px;
+  padding: var(--spacing-xxsmall);
+  box-sizing: border-box;
+  border-radius: var(--commerce-control-radius);
+  background: var(--commerce-subtle-background);
+  mix-blend-mode: multiply;
+}
+
+@media (min-width: 600px) {
+  body .account-orders-list-card .dropin-card__content {
+    column-gap: var(--spacing-medium);
+    padding: var(--spacing-medium);
+  }
+
+  /* Left: order number, items, products. Right: status, total, date */
+  body .account-orders-list-card .account-orders-list-card__content {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  body .account-orders-list-card .account-orders-list-card__content > * {
+    grid-column: 1;
+  }
+
+  body .account-orders-list-card .account-orders-list-card__content > p:nth-of-type(2) {
+    grid-row: 1;
+    font: var(--type-body-1-strong-font);
+    letter-spacing: var(--type-body-1-strong-letter-spacing);
+  }
+
+  body .account-orders-list-card .account-orders-list-card__content > p[data-testid="itemsAmount"] {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  body .account-orders-list-card .account-orders-list-card__content > div:first-child {
+    grid-row: 1;
+    grid-column: 2;
+    place-self: center end;
+  }
+
+  body .account-orders-list-card .account-orders-list-card__content > p:has(.dropin-price) {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  body .account-orders-list-card .account-orders-list-card__content > p:first-of-type {
+    grid-row: 3;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  body .account-orders-list-card .account-orders-list-card__images,
+  body .account-orders-list-card .account-orders-list-card__images img {
+    width: 64px;
+  }
+
+  body .account-orders-list-card .account-orders-list-card__images img {
+    height: 64px;
+  }
 }
 
 body .account-address-card .account-address-card__description p,
@@ -936,6 +1096,186 @@ body .account-actions-address svg {
   font: var(--type-body-2-strong-font);
   letter-spacing: var(--type-body-2-strong-letter-spacing);
 }
+
+/* Page and section titles from drop-ins: never a rule underneath */
+body .dropin-header-container__divider,
+body .dropin-header-container > .dropin-divider {
+  display: none;
+}
+
+body .dropin-header-container {
+  margin-bottom: var(--spacing-small);
+}
+
+/* Small labels (DEFAULT, SHIPPING...): quiet pills */
+body .dropin-tag-container {
+  padding: 2px var(--spacing-xsmall);
+  border-radius: 999px;
+  background-color: var(--color-neutral-200);
+}
+
+body .dropin-tag-container__label {
+  color: var(--color-neutral-700);
+  font: var(--type-details-caption-1-font);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Address book: cards in a responsive grid, shared panel box (no dark border) */
+body .account-address-card {
+  margin: 0;
+  border: var(--commerce-panel-border);
+  border-radius: var(--commerce-panel-radius);
+  background-color: var(--commerce-panel-background);
+}
+
+body .account-address-card .dropin-card__content {
+  padding: var(--commerce-panel-padding);
+}
+
+body .account-address-card .account-address-card__labels {
+  flex-wrap: wrap;
+  gap: var(--spacing-xxsmall);
+}
+
+body .account-addresses-wrapper:not(.account-addresses-wrapper--select-view):has(> .account-address-card) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--commerce-panel-gap);
+}
+
+body .account-addresses-wrapper:not(.account-addresses-wrapper--select-view) > :not(.account-address-card) {
+  grid-column: 1 / -1;
+}
+
+/* ==========================================================================
+   Returns list: same panel-with-rows pattern and row layout as orders
+   ========================================================================== */
+body .order-returns-list-content__cards-list {
+  margin: 0;
+  border-radius: 0;
+}
+
+body .order-returns-list-content__cards-list + .order-returns-list-content__cards-list {
+  border-top: 0;
+}
+
+body .order-returns-list-content__cards-list:not(.order-returns-list-content__cards-list + .order-returns-list-content__cards-list) {
+  border-top-left-radius: var(--commerce-panel-radius);
+  border-top-right-radius: var(--commerce-panel-radius);
+}
+
+body .order-returns-list-content__cards-list:not(:has(+ .order-returns-list-content__cards-list)) {
+  margin-bottom: var(--spacing-medium);
+  border-bottom-left-radius: var(--commerce-panel-radius);
+  border-bottom-right-radius: var(--commerce-panel-radius);
+}
+
+body .order-returns-list-content__cards-grid {
+  grid-template-areas: "images descriptions actions";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--spacing-small);
+}
+
+body .order-returns-list-content__cards-list .dropin-card__content {
+  padding: var(--spacing-small) var(--spacing-medium);
+}
+
+/* Details: status badge, return number (bold), order number, items */
+body .order-returns-list-content__descriptions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px var(--spacing-small);
+}
+
+body .order-returns-list-content__descriptions p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-neutral-700);
+  font: var(--type-body-2-default-font);
+  letter-spacing: var(--type-body-2-default-letter-spacing);
+}
+
+body .order-returns-list-content__descriptions p a {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+}
+
+body .order-returns-list-content__descriptions p:nth-of-type(2) {
+  margin-bottom: var(--spacing-xxsmall);
+  color: var(--color-neutral-900);
+  font: var(--type-body-2-strong-font);
+  letter-spacing: var(--type-body-2-strong-letter-spacing);
+}
+
+body .order-returns-list-content .order-returns-list-content__actions {
+  color: var(--color-neutral-800);
+}
+
+body .order-returns-list-content__descriptions .order-returns-list-content__return-status {
+  justify-self: start;
+  padding: 2px var(--spacing-xsmall);
+  border-radius: 999px;
+  background: var(--commerce-selected-background);
+  color: var(--commerce-selected-text);
+  font: var(--type-details-caption-1-font);
+  font-weight: 700;
+}
+
+body .order-returns-list-content__images {
+  width: 48px;
+  overflow: hidden;
+  margin: 0;
+}
+
+body .order-returns-list-content .order-returns-list-content__images img {
+  width: 48px;
+  height: 48px;
+  padding: var(--spacing-xxsmall);
+  box-sizing: border-box;
+  border-radius: var(--commerce-control-radius);
+  background: var(--commerce-subtle-background);
+  mix-blend-mode: multiply;
+}
+
+@media (min-width: 600px) {
+  body .order-returns-list-content__cards-grid {
+    column-gap: var(--spacing-medium);
+  }
+
+  body .order-returns-list-content__cards-list .dropin-card__content {
+    padding: var(--spacing-medium);
+  }
+
+  body .order-returns-list-content__descriptions p {
+    grid-column: 1;
+  }
+
+  body .order-returns-list-content__descriptions p:nth-of-type(2) {
+    grid-row: 1;
+    font: var(--type-body-1-strong-font);
+    letter-spacing: var(--type-body-1-strong-letter-spacing);
+  }
+
+  body .order-returns-list-content__descriptions .order-returns-list-content__return-status {
+    grid-row: 1;
+    grid-column: 2;
+    place-self: center end;
+  }
+
+  body .order-returns-list-content__images,
+  body .order-returns-list-content .order-returns-list-content__images img {
+    width: 64px;
+  }
+
+  body .order-returns-list-content .order-returns-list-content__images img {
+    height: 64px;
+  }
+}
+
 /* stylelint-enable no-descending-specificity */
 
 /* ==========================================================================

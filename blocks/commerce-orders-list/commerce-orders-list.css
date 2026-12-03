@@ -1,11 +1,11 @@
 /* Orders list: same page title, panels and spacing as the rest of the account area */
 
 /* Title without a rule underneath */
-.commerce-orders-list .account-orders-list-header .dropin-header-container__divider {
+.commerce-orders-list .dropin-header-container__divider {
     display: none;
 }
 
-.commerce-orders-list .account-orders-list-header .dropin-header-container__title {
+.commerce-orders-list .dropin-header-container__title {
     font: var(--type-headline-1-font);
     letter-spacing: var(--type-headline-1-letter-spacing);
 }
@@ -19,23 +19,7 @@
     color: var(--color-neutral-700);
 }
 
-/* One gap between order cards, like other panels */
+/* Cards size to content; the list itself is one panel (styles.css) */
 .commerce-orders-list .account-orders-list-card {
     height: auto;
-    margin-bottom: var(--commerce-panel-gap);
-}
-
-/* Product thumbnails: small rounded tiles on the soft grey used by product cards */
-.commerce-orders-list .account-orders-list-card__images img {
-    width: 56px;
-    height: 56px;
-    padding: var(--spacing-xxsmall);
-    box-sizing: border-box;
-    border-radius: var(--commerce-control-radius);
-    background: var(--commerce-subtle-background);
-    mix-blend-mode: multiply;
-}
-
-.commerce-orders-list .account-orders-list-card__images {
-    margin-top: var(--spacing-xsmall);
 }
