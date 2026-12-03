@@ -8,6 +8,7 @@ import {
   SHIPPING_METHOD_NAME_SEPARATOR,
 } from './constants.js';
 import { useModule } from './context.js';
+import { mergeCheckoutData } from './checkout-state.js';
 import { checkoutContext } from './checkout-location.js';
 import {
   createAddresses,
@@ -263,13 +264,7 @@ export function createShipping(ctx) {
         getShippingMethodInput(selected),
       ]);
       if (updatedCheckout) {
-        state.checkoutData = {
-          ...state.checkoutData,
-          ...updatedCheckout,
-          availablePaymentMethods:
-            updatedCheckout.availablePaymentMethods
-            || state.checkoutData?.availablePaymentMethods,
-        };
+        state.checkoutData = mergeCheckoutData(state.checkoutData, updatedCheckout);
       }
       return refreshAuthoritativeCart();
     } catch (error) {
@@ -291,7 +286,16 @@ export function createShipping(ctx) {
    * @returns {Promise<void>}
    */
   async function syncWalletAmountFromCart() {
-    const money = getWalletElementsAmount();
+    await applyCartMoneyToElements(getWalletElementsAmount());
+  }
+
+  /**
+   * Show a Commerce cart amount in the mounted Elements, when only the amount changed.
+   * @param {{amount: number, currency: string}} money Cart amount in Stripe minor units.
+   * @returns {Promise<void>}
+   * @throws {Error} When the cart currency differs from the displayed one.
+   */
+  async function applyCartMoneyToElements(money) {
     if (money.currency !== state.currentCurrency) {
       throw new Error(MESSAGES.CURRENCY_CHANGED);
     }
@@ -355,13 +359,7 @@ export function createShipping(ctx) {
     }
     const refreshedCheckout = await checkoutApi.getCart();
     if (refreshedCheckout) {
-      state.checkoutData = {
-        ...state.checkoutData,
-        ...refreshedCheckout,
-        availablePaymentMethods:
-          refreshedCheckout.availablePaymentMethods
-          || state.checkoutData?.availablePaymentMethods,
-      };
+      state.checkoutData = mergeCheckoutData(state.checkoutData, refreshedCheckout);
     }
     return getCartMoney();
   }
@@ -372,12 +370,7 @@ export function createShipping(ctx) {
    */
   async function updateElementsAmountFromCart() {
     const money = await refreshAuthoritativeCart();
-    if (money.currency !== state.currentCurrency) {
-      throw new Error(MESSAGES.CURRENCY_CHANGED);
-    }
-    if (money.amount !== state.currentAmount) {
-      await updateMountedElementsAmount(money.amount);
-    }
+    await applyCartMoneyToElements(money);
     return money;
   }
 
@@ -413,13 +406,7 @@ export function createShipping(ctx) {
         });
         state.walletShippingAddressPersisted = true;
         if (persistedCheckout) {
-          state.checkoutData = {
-            ...state.checkoutData,
-            ...persistedCheckout,
-            availablePaymentMethods:
-              persistedCheckout.availablePaymentMethods
-              || state.checkoutData?.availablePaymentMethods,
-          };
+          state.checkoutData = mergeCheckoutData(state.checkoutData, persistedCheckout);
         }
       }
       const persistedMethods = persistedCheckout ? getAvailableShippingMethods() : [];
@@ -570,6 +557,7 @@ export function createShipping(ctx) {
     setAvailableShippingMethods,
     syncMagentoShippingRates,
     updateMountedElementsAmount,
+    applyCartMoneyToElements,
     ensureSelectedShippingOnCart,
     getWalletElementsAmount,
     synchronizeWalletDetails,

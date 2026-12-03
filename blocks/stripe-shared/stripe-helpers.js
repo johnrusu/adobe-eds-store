@@ -154,15 +154,20 @@ export function clearElementsContainer(mountId) {
 
 /**
  * Destroy a mounted Stripe element, logging instead of throwing when Stripe.js refuses.
- * @param {Object|null} element Mounted Payment Element, if there is one.
+ * @param {Object|null} element Mounted Stripe element, if there is one.
+ * @param {string} [warningMessage] Message to log when Stripe.js refuses to destroy it.
+ * @returns {void}
  */
-export function destroyStripeElement(element) {
+export function destroyStripeElement(
+  element,
+  warningMessage = STRIPE_MESSAGES.PAYMENT_ELEMENT_DESTROY_FAILED,
+) {
   if (!element) return;
 
   try {
     element.destroy();
   } catch (error) {
-    console.warn(STRIPE_MESSAGES.PAYMENT_ELEMENT_DESTROY_FAILED, error);
+    console.warn(warningMessage, error);
   }
 }
 

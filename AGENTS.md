@@ -34,23 +34,30 @@ Operate as a **Senior Full-Stack E-Commerce Developer** with deep expertise in:
 
 ## 4. Coding Standards & Style Guidelines
 
-### 4.1 No String Literals — Use Constants
+### 4.1 No String Literals — Centralize Constants
 - **Never scatter magic string literals** in logic (event names, CSS class names, DOM selectors, storage keys, API/GraphQL endpoints, payment statuses, error codes, route paths, or config keys).
-- Define named `UPPER_SNAKE_CASE` constants or frozen lookup objects (`Object.freeze({ ... })`) at the top of the module or in a shared constants file (e.g., `blocks/stripe-shared/` or `scripts/`).
+- **Place constants in dedicated `constants.js` files** (e.g., `scripts/constants.js`, `blocks/stripe-shared/constants.js`, or block/component-level `constants.js`) using `UPPER_SNAKE_CASE` and `Object.freeze({ ... })`, and **import** them into logic modules instead of declaring large constant blocks inline.
 
 ```js
-const PAYMENT_STATUS = Object.freeze({
+// constants.js
+/**
+ * Stripe payment lifecycle statuses.
+ * @type {Readonly<Record<string, string>>}
+ */
+export const PAYMENT_STATUS = Object.freeze({
   SUCCEEDED: 'succeeded',
   PROCESSING: 'processing',
   REQUIRES_ACTION: 'requires_action',
 });
-
-const CLASS_NAMES = Object.freeze({
-  IS_LOADING: 'is-loading',
-  IS_HIDDEN: 'is-hidden',
-  ERROR_MESSAGE: 'payment-error-message',
-});
 ```
+
+### 4.2 Sorted & Documented Imports
+- **Add a module-level JSDoc header** (`@file` / concise description) and document import groups at the top of every JS file.
+- **Sort imports deterministically** in three clear groups (alphabetical within each group):
+  1. Node built-ins / external packages (e.g., `node:*`)
+  2. `@dropins/*` packages
+  3. Relative internal modules (`../`, `./`)
+- **Always include `.js` extensions** in relative ES module imports.
 
 ### 4.2 Use Helpers & Utilities
 - **Check existing utilities first**: Reuse helpers in `scripts/` (e.g., `scripts/aem.js`, `scripts/commerce.js`, `scripts/ue-utils.js`) and shared block utilities (e.g., `blocks/stripe-shared/`) instead of reimplementing logic.

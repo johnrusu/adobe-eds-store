@@ -1,18 +1,21 @@
 import {
+  ARIA,
   CART_EVENTS,
   CHECKOUT_EVENTS,
   ELEMENT_OPTION_MODE,
+  PAYMENT_ELEMENT_EVENTS,
   REDIRECT_IF_REQUIRED,
+  STRIPE_JS_V3_URL,
   STRIPE_PAYMENT_METHOD_CODE,
 } from '../stripe-shared/constants.js';
 
 /** Stripe and App Builder protocol values shared with the other Stripe blocks. */
-export { STRIPE_PAYMENT_METHOD_CODE };
+export { ARIA, STRIPE_PAYMENT_METHOD_CODE };
 
 /** Stripe and App Builder protocol values. */
 export const STRIPE_PAYMENT_METHOD_TITLE = 'Stripe Payment Method';
 
-export const STRIPE_JS_URL = 'https://js.stripe.com/v3/';
+export const STRIPE_JS_URL = STRIPE_JS_V3_URL;
 
 export const STRIPE = Object.freeze({
   INVALID_PAYMENT_DATA: 'invalid_payment_data',
@@ -32,20 +35,6 @@ export const SUPPORTED_PAYMENT_STATUSES = new Set([
 
 /** Request values the block sends to Commerce. */
 export const CACHE_NO_CACHE = 'no-cache';
-
-/** Accessibility attributes and the values the block sets. */
-export const ARIA = Object.freeze({
-  ROLE: 'role',
-  LABEL: 'aria-label',
-  LIVE: 'aria-live',
-  BUSY: 'aria-busy',
-  TRUE: 'true',
-  ROLE_SEPARATOR: 'separator',
-  ROLE_ALERT: 'alert',
-  ROLE_STATUS: 'status',
-  LIVE_ASSERTIVE: 'assertive',
-  LIVE_POLITE: 'polite',
-});
 
 /** Presentation values of the checkout markup. */
 export const ALERT_VARIANT_PRIMARY = 'primary';
@@ -97,6 +86,9 @@ export const HEADING_CLASS = 'stripe-express-checkout-heading';
 
 export const STATUS_CLASS = 'stripe-express-checkout-status';
 
+/** Added to the status container while it shows the payment progress. */
+export const STATUS_PROCESSING_CLASS = 'stripe-express-checkout-status-processing';
+
 export const SEPARATOR_CLASS = 'stripe-express-checkout-separator';
 
 export const WALLETS_CLASS = 'stripe-express-checkout-wallets';
@@ -104,6 +96,9 @@ export const WALLETS_CLASS = 'stripe-express-checkout-wallets';
 export const GATE_CLASS = 'stripe-express-checkout-gate';
 
 export const CHECKOUT_SELECTOR = '.commerce-checkout';
+
+/** Panel of the storefront's mini-cart, which holds the mini-cart surface's wallets. */
+export const MINI_CART_PANEL_SELECTOR = '.minicart-panel';
 
 /** Cart surfaces (cart page and mini-cart), where the wallet owns the addresses. */
 // Prefix of the mini-cart's wallet container IDs: the prefix plus a WALLET_NAMES value
@@ -157,8 +152,8 @@ export const EVENTS = Object.freeze({
   SHIPPING_RATE_CHANGE: 'shippingratechange',
   CANCEL: 'cancel',
   ESCAPE: 'escape',
-  LOAD_ERROR: 'loaderror',
-  READY: 'ready',
+  LOAD_ERROR: PAYMENT_ELEMENT_EVENTS.LOAD_ERROR,
+  READY: PAYMENT_ELEMENT_EVENTS.READY,
   METHODS_CHANGE: 'availablepaymentmethodschange',
 });
 

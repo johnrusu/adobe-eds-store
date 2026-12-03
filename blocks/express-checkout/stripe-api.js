@@ -16,6 +16,7 @@ import {
 } from '../stripe-shared/stripe-helpers.js';
 import { useModule } from './context.js';
 import { createAddresses } from './addresses.js';
+import { mergeCheckoutData } from './checkout-state.js';
 
 /**
  * Fetch and validate the public Stripe initialization response.
@@ -123,13 +124,7 @@ export function createStripeApi(ctx) {
     if (updatedCheckout?.selectedPaymentMethod?.code !== STRIPE_PAYMENT_METHOD_CODE) {
       throw new Error(MESSAGES.METHOD_NOT_PERSISTED);
     }
-    state.checkoutData = {
-      ...state.checkoutData,
-      ...updatedCheckout,
-      availablePaymentMethods:
-        updatedCheckout.availablePaymentMethods
-        || state.checkoutData?.availablePaymentMethods,
-    };
+    state.checkoutData = mergeCheckoutData(state.checkoutData, updatedCheckout);
     events.emit(EVENTS.CHECKOUT_VALUES, {
       ...(events.lastPayload(EVENTS.CHECKOUT_VALUES) || {}),
       selectedPaymentMethod: updatedCheckout.selectedPaymentMethod,

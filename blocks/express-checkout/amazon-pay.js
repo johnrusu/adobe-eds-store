@@ -17,11 +17,6 @@ const AMAZON_PAY = Object.freeze({
   }),
 });
 
-/** Payment-only wallets must not inherit Amazon's shipping collection policy. */
-export const AMAZON_PAY_DISABLED = Object.freeze({
-  [WALLET_PAYMENT_METHODS.AMAZON_PAY]: WALLET_METHOD_MODE.OFF,
-});
-
 /**
  * Return the first nonempty trimmed address value in precedence order.
  * @param {...*} values Candidate address values in fallback order.

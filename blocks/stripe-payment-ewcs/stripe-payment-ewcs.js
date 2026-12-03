@@ -9,6 +9,7 @@ import { events } from '@dropins/tools/event-bus.js';
 
 import { loadCSS } from '../../scripts/aem.js';
 import {
+  ARIA,
   CART_EVENTS,
   CHECKOUT_EVENTS,
   ELEMENT_OPTION_MODE,
@@ -52,7 +53,6 @@ import {
   CHECKOUT_SESSION_CHANGE_EVENT,
   CURRENCY_SELECTOR_CONTAINER_ID,
   EWCS_MESSAGES,
-  PAYMENT_ELEMENT_READY_EVENT,
   SESSION_SYNC_DELAY,
   SESSION_TOTAL_AMOUNT_CLASS,
   SESSION_TOTAL_CLASS,
@@ -130,8 +130,8 @@ function setPaymentFormBusy(busy) {
   if (!overlay && busy) {
     overlay = document.createElement('div');
     overlay.className = UPDATING_OVERLAY_CLASS;
-    overlay.setAttribute('role', 'status');
-    overlay.setAttribute('aria-live', 'polite');
+    overlay.setAttribute(ARIA.ROLE, ARIA.ROLE_STATUS);
+    overlay.setAttribute(ARIA.LIVE, ARIA.LIVE_POLITE);
     paymentForm.appendChild(overlay);
   }
 
@@ -142,10 +142,10 @@ function setPaymentFormBusy(busy) {
   });
   if (busy) {
     paymentForm.classList.add(UPDATING_CLASS);
-    paymentForm.setAttribute('aria-busy', 'true');
+    paymentForm.setAttribute(ARIA.BUSY, ARIA.TRUE);
   } else {
     paymentForm.classList.remove(UPDATING_CLASS);
-    paymentForm.removeAttribute('aria-busy');
+    paymentForm.removeAttribute(ARIA.BUSY);
   }
   if (overlay) {
     overlay.textContent = busy ? UPDATING_MESSAGE : '';
@@ -479,7 +479,7 @@ async function mountCheckoutSession(sessionData) {
     paymentElementLoading = false;
     settlePaymentFormUpdating();
   };
-  element.on(PAYMENT_ELEMENT_READY_EVENT, finishLoading);
+  element.on(PAYMENT_ELEMENT_EVENTS.READY, finishLoading);
   element.on(PAYMENT_ELEMENT_EVENTS.LOAD_ERROR, (event) => {
     console.error(EWCS_MESSAGES.PAYMENT_ELEMENT_LOAD_FAILED_LOG, event?.error);
     displayStripeError(STRIPE_MESSAGES.PAYMENT_FORM_LOAD_FAILED);

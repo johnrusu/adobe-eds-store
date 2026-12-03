@@ -39,9 +39,9 @@ function getEstimateTotalsInput(address, method) {
 export function createWalletShipping(ctx) {
   const { state } = ctx;
   const {
+    applyCartMoneyToElements,
     getCartMoney,
     setAvailableShippingMethods,
-    updateMountedElementsAmount,
   } = useModule(ctx, createShipping);
   /** @type {Object|null} Address of the latest shippingaddresschange in this sheet. */
   let walletAddress = null;
@@ -58,13 +58,7 @@ export function createWalletShipping(ctx) {
     if (!estimatedCart) {
       throw new Error(MESSAGES.CART_AMOUNT_UNAVAILABLE);
     }
-    const money = getCartMoney(estimatedCart);
-    if (money.currency !== state.currentCurrency) {
-      throw new Error(MESSAGES.CURRENCY_CHANGED);
-    }
-    if (money.amount !== state.currentAmount) {
-      await updateMountedElementsAmount(money.amount);
-    }
+    await applyCartMoneyToElements(getCartMoney(estimatedCart));
     return buildOrderSummary(estimatedCart, method, state.summaryDisplaySettings, false);
   }
 

@@ -1,26 +1,26 @@
-import { initializers } from '@dropins/tools/initializer.js';
+/**
+ * @file Wishlist drop-in initializer.
+ */
+
+/** Drop-in APIs and tools */
 import { initialize, setEndpoint } from '@dropins/storefront-wishlist/api.js';
 import { getHeaders } from '@dropins/tools/lib/aem/configs.js';
-import { initializeDropin } from './index.js';
-import { CORE_FETCH_GRAPHQL, fetchPlaceholders } from '../commerce.js';
 
-await initializeDropin(async () => {
-  // Set Fetch GraphQL (Catalog Service)
-  setEndpoint(CORE_FETCH_GRAPHQL);
+/** Internal modules */
+import { CORE_FETCH_GRAPHQL } from '../commerce.js';
+import { HEADER_SCOPES, PLACEHOLDER_PATHS } from '../constants.js';
+import { mountStandardDropin } from './index.js';
 
-  const headers = getHeaders('wishlist');
-  // Fetch placeholders
-  const labels = await fetchPlaceholders('placeholders/wishlist.json');
-  const langDefinitions = {
-    default: {
-      ...labels,
-    },
-  };
-
-  // Initialize wishlist
-  return initializers.mountImmediately(initialize, {
-    langDefinitions,
-    isGuestWishlistEnabled: true,
-    storeCode: headers.Store,
-  });
-})();
+await mountStandardDropin({
+  initialize,
+  setEndpoint,
+  endpoint: CORE_FETCH_GRAPHQL,
+  placeholderPath: PLACEHOLDER_PATHS.WISHLIST,
+  getOptions: () => {
+    const headers = getHeaders(HEADER_SCOPES.WISHLIST);
+    return {
+      isGuestWishlistEnabled: true,
+      storeCode: headers.Store,
+    };
+  },
+});

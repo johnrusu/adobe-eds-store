@@ -11,9 +11,18 @@
  */
 
 /**
- * Moves all the attributes from a given element to another given element.
- * @param {Element} from the element to copy attributes from
- * @param {Element} to the element to copy attributes to
+ * @file Universal Editor DOM attribute and instrumentation helpers.
+ */
+
+/** Internal modules */
+import { UE_CONSTANTS } from './constants.js';
+
+/**
+ * Moves the specified attributes (or all attributes when omitted) from one element to another.
+ * @param {Element} from The element to copy attributes from.
+ * @param {Element} to The element to copy attributes to.
+ * @param {string[]} [attributes] Optional subset of attribute names to move.
+ * @returns {void}
  */
 export function moveAttributes(from, to, attributes) {
   if (!attributes) {
@@ -30,9 +39,10 @@ export function moveAttributes(from, to, attributes) {
 }
 
 /**
- * Move instrumentation attributes from a given element to another given element.
- * @param {Element} from the element to copy attributes from
- * @param {Element} to the element to copy attributes to
+ * Moves Universal Editor instrumentation attributes from one element to another.
+ * @param {Element} from The element to copy attributes from.
+ * @param {Element} to The element to copy attributes to.
+ * @returns {void}
  */
 export function moveInstrumentation(from, to) {
   moveAttributes(
@@ -40,6 +50,7 @@ export function moveInstrumentation(from, to) {
     to,
     [...from.attributes]
       .map(({ nodeName }) => nodeName)
-      .filter((attr) => attr.startsWith('data-aue-') || attr.startsWith('data-richtext-')),
+      .filter((attr) => UE_CONSTANTS.INSTRUMENTATION_PREFIXES
+        .some((prefix) => attr.startsWith(prefix))),
   );
 }

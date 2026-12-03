@@ -47,6 +47,10 @@ strings; each block keeps only its own values in a `constants.js` next to it.
 | `getCustomerTokenFromCookie()` | The logged-in customer's token, or `null`. |
 | `clearCheckoutAddressCache()` | Removes the address form values the storefront keeps in session storage, so the next checkout starts empty. Call it just before confirming the payment. |
 | `persistStripePaymentMethod(clientSecret)`, `resetPersistedStripePaymentMethod()` | Store the client secret on the Commerce cart payment, once per client secret, and forget it. |
+| `createPaymentFormContent()`, `clearElementsContainer(mountId)` | Build the payment form container with the Elements container in its loading state, and clear that container before mounting an element. |
+| `destroyStripeElement(element, warningMessage)` | Destroys a mounted Stripe element, logging `warningMessage` (a default message when omitted) instead of throwing when Stripe.js refuses. |
+| `setStripePaymentMethod(clientSecret)` | Sets the Stripe payment method with the client secret on the Commerce cart, without the once-per-secret guard of `persistStripePaymentMethod`. |
+| `readCheckoutShippingAddress(checkoutData)` | The shipping address of checkout or cart data: a single address or the first of the shipping addresses, in camel or snake case. |
 | `displayStripeError(message)`, `clearStripeError()` | Show and remove the red `.stripe-error` message inside the Payment Element container. The message goes away after 10 seconds. |
 | `getAddressFullName(address)`, `getStripeAddress(address)` | A checkout drop-in address as a full name, or in the shape Stripe.js expects. |
 | `toStripeMinorUnits(value, currency)` | A cart amount in Stripe minor units, following Stripe's zero-decimal and three-decimal currency rules. |

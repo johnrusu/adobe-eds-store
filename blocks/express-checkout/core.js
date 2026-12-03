@@ -36,7 +36,7 @@ import {
 import { createShipping } from './shipping.js';
 import { createWalletShipping } from './wallet-shipping.js';
 import { createStripeApi, fetchInitParams } from './stripe-api.js';
-import { loadStripeJs } from '../stripe-shared/stripe-helpers.js';
+import { destroyStripeElement, loadStripeJs } from '../stripe-shared/stripe-helpers.js';
 import { createOrderSummary } from './order-summary.js';
 import { createCheckoutView } from './checkout-view.js';
 import {
@@ -47,22 +47,6 @@ import {
 } from './confirmation-lock.js';
 
 loadCSS(STYLESHEET_URL);
-
-/**
- * Destroy an Stripe element without interrupting checkout cleanup.
- * @param {Object} walletElement Mounted Stripe Express Checkout Element.
- * @returns {void}
- */
-function destroyWalletElement(walletElement) {
-  if (!walletElement) {
-    return;
-  }
-  try {
-    walletElement.destroy();
-  } catch (error) {
-    console.warn(DIAGNOSTICS.ELEMENT_DESTROY_FAILED, error);
-  }
-}
 
 /**
  * Report a failure to Stripe when the wallet event supports it.
@@ -255,7 +239,7 @@ export function createExpressCheckout(surface) {
    */
   function destroyExpressCheckout() {
     wallets.forEach((wallet) => {
-      destroyWalletElement(wallet.element);
+      destroyStripeElement(wallet.element, DIAGNOSTICS.ELEMENT_DESTROY_FAILED);
       wallet.element = null;
       wallet.elements = null;
       wallet.available = false;

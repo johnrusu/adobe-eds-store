@@ -4,7 +4,6 @@
  */
 
 export const STYLESHEET_URL = '/blocks/stripe-payment/stripe-payment.css';
-export const STRIPE_JS_URL = 'https://js.stripe.com/v3/';
 
 // Stripe Elements
 export const PAYMENT_ELEMENT_TYPE = 'payment';

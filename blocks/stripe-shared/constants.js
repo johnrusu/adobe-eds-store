@@ -14,12 +14,30 @@ export const CLIENT_SECRET_DATA_KEY = 'client_secret';
 export const STRIPE_REQUEST_TIMEOUT = 15000;
 export const STRIPE_ERROR_DISPLAY_TIME = 10000;
 
+// Stripe.js release that stripe-payment and express-checkout load.
+// stripe-payment-ewcs loads `dahlia`.
+export const STRIPE_JS_V3_URL = 'https://js.stripe.com/v3/';
+
 // Shared Stripe.js loading promise, read by every Stripe block on the page
 export const STRIPE_LOADING_PROMISE_KEY = '__stripeJsLoadingPromise';
 
 // Stripe error message element
 export const STRIPE_ERROR_CLASS = 'stripe-error';
 export const STRIPE_ERROR_SCROLL_OPTIONS = Object.freeze({ behavior: 'smooth', block: 'nearest' });
+
+/** Accessibility attributes and the values the Stripe blocks set. */
+export const ARIA = Object.freeze({
+  ROLE: 'role',
+  LABEL: 'aria-label',
+  LIVE: 'aria-live',
+  BUSY: 'aria-busy',
+  TRUE: 'true',
+  ROLE_SEPARATOR: 'separator',
+  ROLE_ALERT: 'alert',
+  ROLE_STATUS: 'status',
+  LIVE_ASSERTIVE: 'assertive',
+  LIVE_POLITE: 'polite',
+});
 
 // Prefix of an element ID in a CSS selector
 export const ID_SELECTOR_PREFIX = '#';
@@ -44,6 +62,7 @@ export const ELEMENT_OPTION_MODE = Object.freeze({ NEVER: 'never', AUTO: 'auto' 
 export const PAYMENT_ELEMENT_EVENTS = Object.freeze({
   CHANGE: 'change',
   LOAD_ERROR: 'loaderror',
+  READY: 'ready',
 });
 export const REDIRECT_IF_REQUIRED = 'if_required';
 

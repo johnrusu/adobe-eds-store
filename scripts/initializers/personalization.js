@@ -1,12 +1,16 @@
-import { initializers } from '@dropins/tools/initializer.js';
+/**
+ * @file Personalization drop-in initializer.
+ */
+
+/** Drop-in APIs */
 import { initialize, setEndpoint } from '@dropins/storefront-personalization/api.js';
-import { initializeDropin } from './index.js';
+
+/** Internal modules */
 import { CORE_FETCH_GRAPHQL } from '../commerce.js';
+import { mountStandardDropin } from './index.js';
 
-await initializeDropin(async () => {
-  // Set Fetch GraphQL (Catalog Service)
-  setEndpoint(CORE_FETCH_GRAPHQL);
-
-  // Initialize personalization
-  return initializers.mountImmediately(initialize, {});
-})();
+await mountStandardDropin({
+  initialize,
+  setEndpoint,
+  endpoint: CORE_FETCH_GRAPHQL,
+});

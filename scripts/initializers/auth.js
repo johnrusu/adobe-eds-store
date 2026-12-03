@@ -1,21 +1,22 @@
-import { initializers } from '@dropins/tools/initializer.js';
+/**
+ * @file Authentication drop-in initializer.
+ */
+
+/** Drop-in APIs and tools */
 import { initialize, setEndpoint } from '@dropins/storefront-auth/api.js';
 import { getConfigValue } from '@dropins/tools/lib/aem/configs.js';
-import { initializeDropin } from './index.js';
-import { CORE_FETCH_GRAPHQL, fetchPlaceholders } from '../commerce.js';
 
-await initializeDropin(async () => {
-  // Set Fetch GraphQL (Core)
-  setEndpoint(CORE_FETCH_GRAPHQL);
+/** Internal modules */
+import { CORE_FETCH_GRAPHQL } from '../commerce.js';
+import { CONFIG_KEYS, PLACEHOLDER_PATHS } from '../constants.js';
+import { mountStandardDropin } from './index.js';
 
-  // Fetch placeholders
-  const labels = await fetchPlaceholders('placeholders/auth.json');
-  const langDefinitions = {
-    default: {
-      ...labels,
-    },
-  };
-
-  // Initialize auth
-  return initializers.mountImmediately(initialize, { langDefinitions, adobeCommerceOptimizer: getConfigValue('adobe-commerce-optimizer') });
-})();
+await mountStandardDropin({
+  initialize,
+  setEndpoint,
+  endpoint: CORE_FETCH_GRAPHQL,
+  placeholderPath: PLACEHOLDER_PATHS.AUTH,
+  getOptions: () => ({
+    adobeCommerceOptimizer: getConfigValue(CONFIG_KEYS.ADOBE_COMMERCE_OPTIMIZER),
+  }),
+});

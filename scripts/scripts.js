@@ -1,26 +1,39 @@
+/**
+ * @file Core Edge Delivery Services page decoration and three-phase load lifecycle.
+ */
+
+/** Internal modules */
 import {
-  loadHeader,
-  loadFooter,
-  decorateIcons,
+  buildBlock,
   decorateBlocks,
+  decorateIcons,
   decorateTemplateAndTheme,
-  waitForFirstImage,
+  loadCSS,
+  loadFooter,
+  loadHeader,
   loadSection,
   loadSections,
-  loadCSS,
-  buildBlock,
+  waitForFirstImage,
 } from './aem.js';
 import {
-  loadCommerceEager,
-  loadCommerceLazy,
-  initializeCommerce,
   applyTemplates,
   decorateLinks,
-  loadErrorPage,
   decorateSections,
-  IS_UE,
+  initializeCommerce,
   IS_DA,
+  IS_UE,
+  loadCommerceEager,
+  loadCommerceLazy,
+  loadErrorPage,
 } from './commerce.js';
+import {
+  ARIA_ATTRS,
+  DOM_SELECTORS,
+  DOM_TAGS,
+  PAGE_CONSTANTS,
+  PAGE_LOAD_SETTINGS,
+  STORAGE_KEYS,
+} from './constants.js';
 
 /*
  * Trusted Types default policy.
@@ -77,12 +90,15 @@ if (window.trustedTypes && window.trustedTypes.createPolicy) {
 }
 
 /**
- * load fonts.css and set a session storage flag
+ * Loads `fonts.css` and sets a session storage flag outside localhost.
+ * @returns {Promise<void>}
  */
 async function loadFonts() {
-  await loadCSS(`${window.hlx.codeBasePath}/styles/fonts.css`);
+  await loadCSS(`${window.hlx.codeBasePath}${PAGE_CONSTANTS.FONTS_CSS_PATH}`);
   try {
-    if (!window.location.hostname.includes('localhost')) sessionStorage.setItem('fonts-loaded', 'true');
+    if (!window.location.hostname.includes(PAGE_CONSTANTS.LOCALHOST)) {
+      sessionStorage.setItem(STORAGE_KEYS.FONTS_LOADED, 'true');
+    }
   } catch (e) {
     // do nothing
   }
@@ -90,19 +106,20 @@ async function loadFonts() {
 
 /**
  * Turns `/widgets/...` links into widget blocks.
- * @param {Element} main The container element
+ * @param {Element} main The container element.
+ * @returns {void}
  */
 function buildWidgetAutoBlocks(main) {
-  const widgetLinks = [...main.querySelectorAll('a[href*="/widgets/"]')];
+  const widgetLinks = [...main.querySelectorAll(PAGE_CONSTANTS.WIDGET_LINK_SELECTOR)];
   widgetLinks.forEach((link) => {
-    if (link.closest('.widget')) return;
+    if (link.closest(PAGE_CONSTANTS.WIDGET_CLASS)) return;
     const newLink = link.cloneNode(true);
-    const widgetBlock = buildBlock('widget', { elems: [newLink] });
-    const p = link.closest('p');
+    const widgetBlock = buildBlock(PAGE_CONSTANTS.WIDGET_BLOCK_NAME, { elems: [newLink] });
+    const p = link.closest(DOM_TAGS.P);
     if (
       p
-      && p.querySelectorAll('a').length === 1
-      && p.querySelector('a') === link
+      && p.querySelectorAll(DOM_TAGS.A).length === 1
+      && p.querySelector(DOM_TAGS.A) === link
       && p.textContent.trim() === link.textContent.trim()
     ) {
       p.replaceWith(widgetBlock);
@@ -114,12 +131,14 @@ function buildWidgetAutoBlocks(main) {
 
 /**
  * Builds all synthetic blocks in a container element.
- * @param {Element} main The container element
+ * @param {Element} main The container element.
+ * @returns {void}
  */
 function buildAutoBlocks(main) {
   try {
     // auto load `*/fragments/*` references
-    const fragments = [...main.querySelectorAll('a[href*="/fragments/"]')].filter((f) => !f.closest('.fragment'));
+    const fragments = [...main.querySelectorAll(PAGE_CONSTANTS.FRAGMENT_LINK_SELECTOR)]
+      .filter((f) => !f.closest(PAGE_CONSTANTS.FRAGMENT_CLASS));
     if (fragments.length > 0) {
       // eslint-disable-next-line import/no-cycle
       import('../blocks/fragment/fragment.js').then(({ loadFragment }) => {
@@ -143,16 +162,17 @@ function buildAutoBlocks(main) {
 
 /**
  * Decorates formatted links to style them as buttons.
- * @param {HTMLElement} main The main container element
+ * @param {HTMLElement} main The main container element.
+ * @returns {void}
  */
 function decorateButtons(main) {
-  main.querySelectorAll('p a[href]').forEach((a) => {
+  main.querySelectorAll(DOM_SELECTORS.PARAGRAPH_LINK).forEach((a) => {
     a.title = a.title || a.textContent;
-    const p = a.closest('p');
+    const p = a.closest(DOM_TAGS.P);
     const text = a.textContent.trim();
 
     // quick structural checks
-    if (a.querySelector('img') || p.textContent.trim() !== text) return;
+    if (a.querySelector(DOM_TAGS.IMG) || p.textContent.trim() !== text) return;
 
     // skip URL display links
     try {
@@ -160,21 +180,21 @@ function decorateButtons(main) {
     } catch { /* continue */ }
 
     // require authored formatting for buttonization
-    const strong = a.closest('strong');
-    const em = a.closest('em');
+    const strong = a.closest(DOM_TAGS.STRONG);
+    const em = a.closest(DOM_TAGS.EM);
     if (!strong && !em) return;
 
-    p.className = 'button-wrapper';
-    a.className = 'button';
+    p.className = PAGE_CONSTANTS.BUTTON_WRAPPER_CLASS;
+    a.className = PAGE_CONSTANTS.BUTTON_CLASS;
     if (strong && em) { // high-impact call-to-action
-      a.classList.add('accent');
+      a.classList.add(PAGE_CONSTANTS.BUTTON_ACCENT_CLASS);
       const outer = strong.contains(em) ? strong : em;
       outer.replaceWith(a);
     } else if (strong) {
-      a.classList.add('primary');
+      a.classList.add(PAGE_CONSTANTS.BUTTON_PRIMARY_CLASS);
       strong.replaceWith(a);
     } else {
-      a.classList.add('secondary');
+      a.classList.add(PAGE_CONSTANTS.BUTTON_SECONDARY_CLASS);
       em.replaceWith(a);
     }
   });
@@ -184,29 +204,30 @@ function decorateButtons(main) {
  * Shows an immediate loading state while the catalog block and its data load.
  * This must be created before commerce initialization because that step can
  * wait on GraphQL before the normal AEM block loading UI is available.
- * @returns {Function} Removes the loading state.
+ * @param {string} messageText Accessible status message displayed beside the spinner.
+ * @returns {() => void} Removes the loading state.
  */
 function showCommercePageLoader(messageText) {
-  const loader = document.createElement('div');
-  loader.className = 'commerce-page-loader';
-  loader.setAttribute('role', 'status');
-  loader.setAttribute('aria-live', 'polite');
+  const loader = document.createElement(DOM_TAGS.DIV);
+  loader.className = PAGE_CONSTANTS.LOADER_CLASS;
+  loader.setAttribute(ARIA_ATTRS.ROLE, ARIA_ATTRS.ROLE_STATUS);
+  loader.setAttribute(ARIA_ATTRS.LIVE, ARIA_ATTRS.LIVE_POLITE);
 
-  const spinner = document.createElement('span');
-  spinner.className = 'commerce-page-loader__spinner';
-  spinner.setAttribute('aria-hidden', 'true');
+  const spinner = document.createElement(DOM_TAGS.SPAN);
+  spinner.className = PAGE_CONSTANTS.LOADER_SPINNER_CLASS;
+  spinner.setAttribute(ARIA_ATTRS.HIDDEN, ARIA_ATTRS.TRUE);
 
-  const message = document.createElement('span');
-  message.className = 'commerce-page-loader__message';
+  const message = document.createElement(DOM_TAGS.SPAN);
+  message.className = PAGE_CONSTANTS.LOADER_MESSAGE_CLASS;
   message.textContent = messageText;
 
   loader.append(spinner, message);
   document.body.append(loader);
-  document.body.classList.add('commerce-page-loading');
+  document.body.classList.add(PAGE_CONSTANTS.LOADING_BODY_CLASS);
 
   return () => {
     loader.remove();
-    document.body.classList.remove('commerce-page-loading');
+    document.body.classList.remove(PAGE_CONSTANTS.LOADING_BODY_CLASS);
   };
 }
 
@@ -214,7 +235,8 @@ let hideCommercePageLoader;
 
 /**
  * Decorates the main element.
- * @param {Element} main The main element
+ * @param {Element} main The main element.
+ * @returns {void}
  */
 export function decorateMain(main) {
   decorateLinks(main);
@@ -227,20 +249,21 @@ export function decorateMain(main) {
 
 /**
  * Loads everything needed to get to LCP.
- * @param {Element} doc The container element
+ * @param {Document} doc The document element.
+ * @returns {Promise<void>}
  */
 async function loadEager(doc) {
-  document.documentElement.lang = 'en';
+  document.documentElement.lang = PAGE_CONSTANTS.DEFAULT_LANG;
   decorateTemplateAndTheme();
 
-  const main = doc.querySelector('main');
+  const main = doc.querySelector(DOM_TAGS.MAIN);
   if (main) {
     hideCommercePageLoader?.();
-    let loadingMessage = 'Loading page…';
-    if (main.querySelector('.product-list-page')) {
-      loadingMessage = 'Loading products…';
-    } else if (main.querySelector('.product-details')) {
-      loadingMessage = 'Loading product…';
+    let loadingMessage = PAGE_CONSTANTS.LOADING_PAGE_TEXT;
+    if (main.querySelector(PAGE_CONSTANTS.PLP_SELECTOR)) {
+      loadingMessage = PAGE_CONSTANTS.LOADING_PRODUCTS_TEXT;
+    } else if (main.querySelector(PAGE_CONSTANTS.PDP_SELECTOR)) {
+      loadingMessage = PAGE_CONSTANTS.LOADING_PRODUCT_TEXT;
     }
     hideCommercePageLoader = showCommercePageLoader(loadingMessage);
 
@@ -251,15 +274,16 @@ async function loadEager(doc) {
       await loadCommerceEager();
     } catch (e) {
       console.error('Error initializing commerce configuration:', e);
-      loadErrorPage(418);
+      loadErrorPage(PAGE_LOAD_SETTINGS.CONFIG_ERROR_STATUS);
     }
-    document.body.classList.add('appear');
-    await loadSection(main.querySelector('.section'), waitForFirstImage);
+    document.body.classList.add(PAGE_CONSTANTS.APPEAR_CLASS);
+    await loadSection(main.querySelector(PAGE_CONSTANTS.SECTION_SELECTOR), waitForFirstImage);
   }
 
   try {
     /* if desktop (proxy for fast connection) or fonts already loaded, load fonts.css */
-    if (window.innerWidth >= 900 || sessionStorage.getItem('fonts-loaded')) {
+    if (window.innerWidth >= PAGE_LOAD_SETTINGS.DESKTOP_FONT_BREAKPOINT_PX
+      || sessionStorage.getItem(STORAGE_KEYS.FONTS_LOADED)) {
       loadFonts();
     }
   } catch (e) {
@@ -269,12 +293,13 @@ async function loadEager(doc) {
 
 /**
  * Loads everything that doesn't need to be delayed.
- * @param {Element} doc The container element
+ * @param {Document} doc The document element.
+ * @returns {Promise<void>}
  */
 async function loadLazy(doc) {
-  loadHeader(doc.querySelector('header'));
+  loadHeader(doc.querySelector(DOM_TAGS.HEADER));
 
-  const main = doc.querySelector('main');
+  const main = doc.querySelector(DOM_TAGS.MAIN);
   try {
     await loadSections(main);
   } finally {
@@ -286,27 +311,32 @@ async function loadLazy(doc) {
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
   if (hash && element) element.scrollIntoView();
 
-  loadFooter(doc.querySelector('footer'));
+  loadFooter(doc.querySelector(DOM_TAGS.FOOTER));
 
   loadCommerceLazy();
 
-  loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
+  loadCSS(`${window.hlx.codeBasePath}${PAGE_CONSTANTS.LAZY_CSS_PATH}`);
   loadFonts();
 }
 
 /**
  * Loads everything that happens a lot later,
  * without impacting the user experience.
+ * @returns {void}
  */
 function loadDelayed() {
   window.setTimeout(() => {
     import('./delayed.js').catch((error) => {
       console.warn('Delayed functionality could not be loaded.', error);
     });
-  }, 3000);
+  }, PAGE_LOAD_SETTINGS.DELAYED_LOAD_TIMEOUT_MS);
   // load anything that can be postponed to the latest here
 }
 
+/**
+ * Runs the three-phase EDS page load lifecycle (eager, lazy, delayed).
+ * @returns {Promise<void>}
+ */
 async function loadPage() {
   await loadEager(document);
   await loadLazy(document);
@@ -316,13 +346,19 @@ async function loadPage() {
 // UE Editor support before page load
 if (IS_UE) {
   // eslint-disable-next-line import/no-unresolved
-  await import(`${window.hlx.codeBasePath}/scripts/ue.js`).then(({ default: ue }) => ue());
+  await import(`${window.hlx.codeBasePath}${PAGE_CONSTANTS.UE_SCRIPT_PATH}`)
+    .then(({ default: ue }) => ue());
 }
 
 loadPage();
 
+/**
+ * Loads Document Authoring (DA) live preview support when running inside DA.
+ * @returns {Promise<void>}
+ */
 (async function loadDa() {
   if (!IS_DA) return;
   // eslint-disable-next-line import/no-unresolved
-  import('https://da.live/scripts/dapreview.js').then(({ default: daPreview }) => daPreview(loadPage));
+  import(PAGE_CONSTANTS.DA_PREVIEW_SCRIPT_URL)
+    .then(({ default: daPreview }) => daPreview(loadPage));
 }());

@@ -40,12 +40,12 @@ import {
   PAYMENT_ELEMENT_LAYOUT_ACCORDION,
   REDIRECT_IF_REQUIRED,
   RUNTIME_URL_KEYS,
+  STRIPE_JS_V3_URL,
   STRIPE_MESSAGES,
 } from '../stripe-shared/constants.js';
 import {
   PAYMENT_ELEMENT_TYPE,
   PAYMENT_MESSAGES,
-  STRIPE_JS_URL,
   STYLESHEET_URL,
 } from './constants.js';
 
@@ -273,7 +273,7 @@ async function mountPaymentForm(mountId) {
 
   try {
     // Ensure Stripe.js is loaded before continuing
-    await loadStripeJs(STRIPE_JS_URL);
+    await loadStripeJs(STRIPE_JS_V3_URL);
 
     // Retrieve Stripe config dynamically
     const paymentConfig = getStripeRuntimeConfig(
@@ -405,7 +405,7 @@ async function handleStripePayment(cartId) {
   // Redirect-based payment methods leave the page in confirmPayment.
   clearCheckoutAddressCache();
 
-  const { error, paymentIntent } = await stripe.confirmPayment({
+  const { error } = await stripe.confirmPayment({
     elements,
     redirect: REDIRECT_IF_REQUIRED,
     clientSecret,
@@ -439,7 +439,7 @@ function renderStripePaymentMethod(ctx) {
 
   requestAnimationFrame(async () => {
     try {
-      await loadStripeJs(STRIPE_JS_URL);
+      await loadStripeJs(STRIPE_JS_V3_URL);
       checkoutData = events.lastPayload(CHECKOUT_EVENTS.UPDATED)
         || events.lastPayload(CHECKOUT_EVENTS.INITIALIZED)
         || checkoutData;
@@ -465,7 +465,7 @@ function initializeStripePayment() {
   }
 
   // Load Stripe.js for payment processing
-  loadStripeJs(STRIPE_JS_URL).catch((error) => {
+  loadStripeJs(STRIPE_JS_V3_URL).catch((error) => {
     console.warn(STRIPE_MESSAGES.STRIPE_JS_INIT_LOAD_FAILED, error);
   });
 }

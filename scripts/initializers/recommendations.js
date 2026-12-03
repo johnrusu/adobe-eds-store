@@ -1,20 +1,18 @@
-import { initializers } from '@dropins/tools/initializer.js';
+/**
+ * @file Product Recommendations drop-in initializer.
+ */
+
+/** Drop-in APIs */
 import { initialize, setEndpoint } from '@dropins/storefront-recommendations/api.js';
-import { initializeDropin } from './index.js';
-import { CS_FETCH_GRAPHQL, fetchPlaceholders } from '../commerce.js';
 
-await initializeDropin(async () => {
-  // Inherit Fetch GraphQL Instance (Catalog Service)
-  setEndpoint(CS_FETCH_GRAPHQL);
+/** Internal modules */
+import { CS_FETCH_GRAPHQL } from '../commerce.js';
+import { PLACEHOLDER_PATHS } from '../constants.js';
+import { mountStandardDropin } from './index.js';
 
-  // Fetch placeholders
-  const labels = await fetchPlaceholders('placeholders/recommendations.json');
-  const langDefinitions = {
-    default: {
-      ...labels,
-    },
-  };
-
-  // Initialize recommendations
-  return initializers.mountImmediately(initialize, { langDefinitions });
-})();
+await mountStandardDropin({
+  initialize,
+  setEndpoint,
+  endpoint: CS_FETCH_GRAPHQL,
+  placeholderPath: PLACEHOLDER_PATHS.RECOMMENDATIONS,
+});

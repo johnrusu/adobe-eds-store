@@ -1,4 +1,21 @@
 /**
+ * Merge a fresh checkout model into the current one, keeping the current available payment
+ * methods when the fresh model carries none.
+ * @param {Object|null} current Checkout model held in the surface state.
+ * @param {Object} updated Checkout model Commerce returned.
+ * @returns {Object} The merged checkout model.
+ */
+export function mergeCheckoutData(current, updated) {
+  return {
+    ...current,
+    ...updated,
+    availablePaymentMethods:
+      updated.availablePaymentMethods
+      || current?.availablePaymentMethods,
+  };
+}
+
+/**
  * Create the state of one Express Checkout surface. Each surface on a page,
  * such as the checkout page, the cart page or the mini-cart, owns one.
  * Wallet SDK resources live in wallet descriptors; this object owns cart,

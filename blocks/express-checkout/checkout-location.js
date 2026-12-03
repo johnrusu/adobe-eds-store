@@ -53,7 +53,7 @@ function getSharedExpressCheckoutFields(ctx) {
  * and only Amazon Pay collects shipping in its sheet.
  * @type {import('./context.js').ExpressCheckoutLocation}
  */
-export const CHECKOUT_LOCATION = Object.freeze({
+const CHECKOUT_LOCATION = Object.freeze({
   createWallets: createCheckoutWallets,
   getRequestedFields: getSharedExpressCheckoutFields,
   getValidationError: getCheckoutValidationError,

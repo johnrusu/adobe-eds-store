@@ -1,19 +1,40 @@
-import { getCookie } from '@dropins/tools/lib.js';
-import {
-  getHeaders,
-  getConfigValue,
-  getRootPath,
-  initializeConfig,
-  getListOfRootPaths,
-} from '@dropins/tools/lib/aem/configs.js';
+/**
+ * @file Core Adobe Commerce configuration, GraphQL clients, routing constants,
+ * placeholder loading, product link helpers, and data layer integration.
+ */
+
+/** Drop-in tools */
 import { events } from '@dropins/tools/event-bus.js';
 import { FetchGraphQL } from '@dropins/tools/fetch-graphql.js';
+import { getCookie } from '@dropins/tools/lib.js';
+import {
+  getConfigValue,
+  getHeaders,
+  getListOfRootPaths,
+  getRootPath,
+  initializeConfig,
+} from '@dropins/tools/lib/aem/configs.js';
+
+/** Internal modules */
 import {
   getMetadata,
   readBlockConfig,
   toCamelCase,
   toClassName,
 } from './aem.js';
+import {
+  COMMERCE_CONSTANTS,
+  CONFIG_KEYS,
+  COOKIE_NAMES,
+  DOM_TAGS,
+  EVENT_NAMES,
+  FETCH_CACHE,
+  HEADER_SCOPES,
+  HTTP_HEADERS,
+  LOCAL_DEV,
+  MIME_TYPES,
+  STORAGE_KEYS,
+} from './constants.js';
 import initializeDropins from './initializers/index.js';
 import {
   installMagentoCatalogBridge,
@@ -21,6 +42,11 @@ import {
   rewriteMediaUrl,
   shouldUseMagentoCatalogBridge,
 } from './magento-catalog-bridge.js';
+import {
+  getActiveStoreCode,
+  getActiveStoreView,
+  getLocalProxyOrigin,
+} from './store-utils.js';
 
 /**
  * Sanitizes the given string by:
@@ -133,11 +159,11 @@ export const authPrivacyPolicyConsentSlot = {
  * @param {string} as - The type of resource being preloaded
  */
 export function preloadFile(href, as) {
-  const link = document.createElement('link');
-  link.rel = 'preload';
+  const link = document.createElement(DOM_TAGS.LINK);
+  link.rel = COMMERCE_CONSTANTS.PRELOAD_REL;
   link.as = as;
-  link.crossOrigin = 'anonymous';
-  link.href = typeof href === 'string' && href.includes('/media/')
+  link.crossOrigin = COMMERCE_CONSTANTS.CROSSORIGIN_ANONYMOUS;
+  link.href = typeof href === 'string' && href.includes(LOCAL_DEV.MEDIA_PATH)
     ? rewriteMediaUrl(href)
     : href;
   document.head.appendChild(link);
@@ -145,7 +171,8 @@ export function preloadFile(href, as) {
 
 /**
  * Notifies dropins about the current loading state.
- * @param {string} event The loading state to notify
+ * @param {string} event The loading state to notify.
+ * @returns {void}
  */
 function notifyUI(event) {
   // skip if the event was already sent
@@ -153,42 +180,44 @@ function notifyUI(event) {
   // notify dropins about the current loading state
   const handleEmit = () => events.emit(`aem/${event}`);
   // listen for prerender event
-  document.addEventListener('prerenderingchange', handleEmit, { once: true });
+  document.addEventListener(EVENT_NAMES.PRERENDERING_CHANGE, handleEmit, { once: true });
   // emit the event immediately
   handleEmit();
 }
 
 /**
- * Detects the page type based on DOM elements
- * @returns {string} The detected page type
+ * Detects the page type based on DOM elements.
+ * @returns {string} The detected page type.
  */
 function detectPageType() {
-  if (document.body.querySelector('main .product-details')) {
-    return 'Product';
-  } if (document.body.querySelector('main .product-list-page')) {
-    return 'Category';
-  } if (document.body.querySelector('main .commerce-cart')) {
-    return 'Cart';
-  } if (document.body.querySelector('main .commerce-checkout')) {
-    return 'Checkout';
+  if (document.body.querySelector(COMMERCE_CONSTANTS.SELECTOR_PDP)) {
+    return COMMERCE_CONSTANTS.PAGE_TYPE_PRODUCT;
+  } if (document.body.querySelector(COMMERCE_CONSTANTS.SELECTOR_PLP)) {
+    return COMMERCE_CONSTANTS.PAGE_TYPE_CATEGORY;
+  } if (document.body.querySelector(COMMERCE_CONSTANTS.SELECTOR_CART)) {
+    return COMMERCE_CONSTANTS.PAGE_TYPE_CART;
+  } if (document.body.querySelector(COMMERCE_CONSTANTS.SELECTOR_CHECKOUT)) {
+    return COMMERCE_CONSTANTS.PAGE_TYPE_CHECKOUT;
   }
-  return 'CMS';
+  return COMMERCE_CONSTANTS.PAGE_TYPE_CMS;
 }
 
 /**
- * Handles commerce-specific page type initialization
- * @param {string} pageType - The detected page type
+ * Handles commerce-specific page type initialization.
+ * @param {string} pageType The detected page type.
+ * @returns {Promise<void>}
  */
 async function handleCommercePageType(pageType) {
-  if (pageType === 'Product') {
+  if (pageType === COMMERCE_CONSTANTS.PAGE_TYPE_PRODUCT) {
     // initialize pdp
     await import('./initializers/pdp.js');
   }
 }
 
 /**
- * Initializes Adobe Data Layer for commerce
- * @param {string} pageType - The detected page type
+ * Initializes Adobe Data Layer for commerce.
+ * @param {string} pageType The detected page type.
+ * @returns {void}
  */
 function initializeAdobeDataLayer(pageType) {
   window.adobeDataLayer = window.adobeDataLayer || [];
@@ -212,7 +241,7 @@ function initializeAdobeDataLayer(pageType) {
     },
   );
   window.adobeDataLayer.push((dl) => {
-    dl.push({ event: 'page-view', eventInfo: { ...dl.getState() } });
+    dl.push({ event: EVENT_NAMES.ACDL_PAGE_VIEW, eventInfo: { ...dl.getState() } });
   });
 }
 
@@ -331,11 +360,11 @@ export async function loadCommerceLazy() {
 /**
  * Local Magento GraphQL proxy URL used to bypass PaaS CORS on localhost.
  * Started via `npm run proxy:graphql` (included in `npm start`).
+ * @returns {string|null} Local GraphQL proxy URL or null outside localhost.
  */
 function getLocalGraphqlProxyEndpoint() {
-  const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  if (!isLocalHost) return null;
-  return `http://${window.location.hostname}:3001/graphql`;
+  const origin = getLocalProxyOrigin();
+  return origin ? `${origin}${LOCAL_DEV.GRAPHQL_PATH}` : null;
 }
 
 /**
@@ -343,14 +372,15 @@ function getLocalGraphqlProxyEndpoint() {
  * Some drop-ins create their own FetchGraphQL instance from site config rather
  * than linking to CORE_FETCH_GRAPHQL, so resolving only the shared endpoint is
  * not enough to avoid Magento CORS errors during local development.
+ * @returns {void}
  */
 function installLocalGraphqlFetchProxy() {
   const proxyEndpoint = getLocalGraphqlProxyEndpoint();
   if (!proxyEndpoint || window.fetch.localGraphqlProxyInstalled) return;
 
   const configuredEndpoints = [
-    getConfigValue('commerce-core-endpoint'),
-    getConfigValue('commerce-endpoint'),
+    getConfigValue(CONFIG_KEYS.COMMERCE_CORE_ENDPOINT),
+    getConfigValue(CONFIG_KEYS.COMMERCE_ENDPOINT),
   ].filter(Boolean).map((endpoint) => new URL(endpoint));
   const nativeFetch = window.fetch.bind(window);
 
@@ -388,27 +418,25 @@ function installLocalGraphqlFetchProxy() {
  * Returns the browser-safe core GraphQL endpoint for the current environment.
  * Local development must use the proxy because Magento does not allow the
  * localhost browser origin directly.
- * @returns {string} GraphQL endpoint URL
+ * @returns {string} GraphQL endpoint URL.
  */
 export function getCommerceCoreEndpoint() {
   return getLocalGraphqlProxyEndpoint()
-    || getConfigValue('commerce-core-endpoint')
-    || getConfigValue('commerce-endpoint');
+    || getConfigValue(CONFIG_KEYS.COMMERCE_CORE_ENDPOINT)
+    || getConfigValue(CONFIG_KEYS.COMMERCE_ENDPOINT);
 }
 
 /**
- * Initializes commerce configuration
+ * Initializes commerce configuration, GraphQL clients, and global drop-ins.
+ * @returns {Promise<void>}
  */
 export async function initializeCommerce() {
   // Initialize Config
   initializeConfig(await getConfigFromSession());
   installLocalGraphqlFetchProxy();
 
-  const activeStoreCode = window.localStorage.getItem('store-view')
-    || getConfigValue('headers.all.Store')
-    || 'default';
-  const activeStoreView = (getConfigValue('store-views') || [])
-    .find(({ code }) => code === activeStoreCode);
+  const activeStoreCode = getActiveStoreCode();
+  const activeStoreView = getActiveStoreView(activeStoreCode);
   if (activeStoreView?.locale) {
     document.documentElement.lang = activeStoreView.locale.replace('_', '-');
   }
@@ -420,8 +448,8 @@ export async function initializeCommerce() {
   CORE_FETCH_GRAPHQL.setEndpoint(coreEndpoint);
   CORE_FETCH_GRAPHQL.setFetchGraphQlHeaders((prev) => ({
     ...prev,
-    ...getHeaders('all'),
-    Store: activeStoreCode,
+    ...getHeaders(HEADER_SCOPES.ALL),
+    [HTTP_HEADERS.STORE]: activeStoreCode,
   }));
 
   // Set Fetch GraphQL (Catalog Service)
@@ -430,16 +458,16 @@ export async function initializeCommerce() {
     CS_FETCH_GRAPHQL.setEndpoint(coreEndpoint);
     CS_FETCH_GRAPHQL.setFetchGraphQlHeaders((prev) => ({
       ...prev,
-      ...getHeaders('all'),
-      Store: activeStoreCode,
+      ...getHeaders(HEADER_SCOPES.ALL),
+      [HTTP_HEADERS.STORE]: activeStoreCode,
     }));
   } else {
     CS_FETCH_GRAPHQL.setEndpoint(await commerceEndpointWithQueryParams());
     CS_FETCH_GRAPHQL.setFetchGraphQlHeaders((prev) => ({
       ...prev,
-      ...getHeaders('cs'),
-      'Magento-Store-Code': activeStoreCode,
-      'Magento-Store-View-Code': activeStoreCode,
+      ...getHeaders(HEADER_SCOPES.CATALOG_SERVICE),
+      [HTTP_HEADERS.MAGENTO_STORE_CODE]: activeStoreCode,
+      [HTTP_HEADERS.MAGENTO_STORE_VIEW_CODE]: activeStoreCode,
     }));
   }
 
@@ -475,30 +503,34 @@ export function rootLink(link) {
  * @param {Element} doc The document element
  */
 function buildTemplateColumns(doc) {
-  const columns = doc.querySelectorAll('main > div.section[data-column-width]');
+  const columns = doc.querySelectorAll(COMMERCE_CONSTANTS.SELECTOR_COLUMN_SECTION);
 
   columns.forEach((column) => {
-    const columnWidth = column.getAttribute('data-column-width');
-    const gap = column.getAttribute('data-gap');
+    const columnWidth = column.getAttribute(COMMERCE_CONSTANTS.ATTR_COLUMN_WIDTH);
+    const gap = column.getAttribute(COMMERCE_CONSTANTS.ATTR_GAP);
 
     if (columnWidth) {
-      column.style.setProperty('--column-width', columnWidth);
-      column.removeAttribute('data-column-width');
+      column.style.setProperty(COMMERCE_CONSTANTS.CSS_VAR_COLUMN_WIDTH, columnWidth);
+      column.removeAttribute(COMMERCE_CONSTANTS.ATTR_COLUMN_WIDTH);
     }
 
     if (gap) {
-      column.style.setProperty('--gap', `var(--spacing-${gap.toLocaleLowerCase()})`);
-      column.removeAttribute('data-gap');
+      column.style.setProperty(
+        COMMERCE_CONSTANTS.CSS_VAR_GAP,
+        `var(--spacing-${gap.toLocaleLowerCase()})`,
+      );
+      column.removeAttribute(COMMERCE_CONSTANTS.ATTR_GAP);
     }
   });
 }
 
 /**
  * Applies templates to the document.
- * @param {Element} doc The document element
+ * @param {Document} doc The document element.
+ * @returns {void}
  */
 export function applyTemplates(doc) {
-  if (doc.body.classList.contains('columns')) {
+  if (doc.body.classList.contains(COMMERCE_CONSTANTS.CLASS_COLUMNS)) {
     buildTemplateColumns(doc);
   }
 }
@@ -572,7 +604,9 @@ export async function fetchPlaceholders(path) {
       // Create new fetch promise
       // Use force-cache to serve any available cache entry without revalidation,
       // reducing CDN traffic for static localization assets past their max-age.
-      const resourceFetchPromise = fetch(`${url}?sheet=data`, { cache: 'force-cache' }).then(async (response) => {
+      const resourceFetchPromise = fetch(`${url}?sheet=data`, {
+        cache: FETCH_CACHE.FORCE_CACHE,
+      }).then(async (response) => {
         if (response.ok) {
           const data = await response.json();
           // Cache the response
@@ -679,31 +713,35 @@ export async function fetchPlaceholders(path) {
 }
 
 /**
- * Fetches config from remote and saves in session, then returns it, otherwise
- * returns if it already exists.
- *
- * @returns {Promise<Object>} - The config JSON from session storage
+ * Overrides default Store headers in the parsed site config with the selected store view.
+ * @param {object} configJSON Parsed `config.json` payload.
+ * @returns {object} Mutated config JSON object.
  */
 function applySelectedStoreHeaders(configJSON) {
-  const selectedStore = window.localStorage.getItem('store-view') || 'default';
+  const selectedStore = getActiveStoreCode(false);
 
   if (configJSON?.public?.default?.headers?.all) {
-    configJSON.public.default.headers.all.Store = selectedStore;
+    configJSON.public.default.headers.all[HTTP_HEADERS.STORE] = selectedStore;
   }
 
   if (configJSON?.public?.default?.headers?.cs) {
-    configJSON.public.default.headers.cs['Magento-Store-Code'] = selectedStore;
-    configJSON.public.default.headers.cs['Magento-Store-View-Code'] = selectedStore;
+    configJSON.public.default.headers.cs[HTTP_HEADERS.MAGENTO_STORE_CODE] = selectedStore;
+    configJSON.public.default.headers.cs[HTTP_HEADERS.MAGENTO_STORE_VIEW_CODE] = selectedStore;
   }
 
   return configJSON;
 }
 
+/**
+ * Fetches config from remote and saves in session storage, or returns the cached config
+ * if it is still valid.
+ * @returns {Promise<object>} The config JSON from session storage or network.
+ */
 export async function getConfigFromSession() {
   const configURL = `${window.location.origin}/config.json`;
 
   try {
-    const configJSON = window.sessionStorage.getItem('config');
+    const configJSON = window.sessionStorage.getItem(STORAGE_KEYS.SESSION_CONFIG);
     if (!configJSON) {
       throw new Error('No config in session storage');
     }
@@ -721,7 +759,7 @@ export async function getConfigFromSession() {
     }
 
     const normalizedConfig = applySelectedStoreHeaders(parsedConfig);
-    window.sessionStorage.setItem('config', JSON.stringify(normalizedConfig));
+    window.sessionStorage.setItem(STORAGE_KEYS.SESSION_CONFIG, JSON.stringify(normalizedConfig));
     return normalizedConfig;
   } catch (e) {
     const config = await fetch(configURL);
@@ -729,7 +767,7 @@ export async function getConfigFromSession() {
     const configJSON = await config.json();
     configJSON[':expiry'] = Math.round(Date.now() / 1000) + 7200;
     applySelectedStoreHeaders(configJSON);
-    window.sessionStorage.setItem('config', JSON.stringify(configJSON));
+    window.sessionStorage.setItem(STORAGE_KEYS.SESSION_CONFIG, JSON.stringify(configJSON));
     return configJSON;
   }
 }
@@ -760,10 +798,10 @@ function createHashFromObject(obj, length = 5) {
  * @returns {Promise<URL>} A promise that resolves to the endpoint URL with query parameters
  */
 export async function commerceEndpointWithQueryParams() {
-  const urlWithQueryParams = new URL(getConfigValue('commerce-endpoint'));
-  const headers = getHeaders('cs');
+  const urlWithQueryParams = new URL(getConfigValue(CONFIG_KEYS.COMMERCE_ENDPOINT));
+  const headers = getHeaders(HEADER_SCOPES.CATALOG_SERVICE);
   const shortHash = createHashFromObject(headers);
-  urlWithQueryParams.searchParams.append('cb', shortHash);
+  urlWithQueryParams.searchParams.append(COMMERCE_CONSTANTS.QUERY_CACHE_BUST, shortHash);
   return urlWithQueryParams;
 }
 
@@ -773,7 +811,7 @@ export async function commerceEndpointWithQueryParams() {
  * @returns {string|null} The SKU extracted from the URL, or null if not found
  */
 function getSkuFromUrl() {
-  const fromQuery = new URLSearchParams(window.location.search).get('sku');
+  const fromQuery = new URLSearchParams(window.location.search).get(COMMERCE_CONSTANTS.QUERY_SKU);
   if (fromQuery) return fromQuery;
 
   const path = window.location.pathname;
@@ -786,7 +824,7 @@ function getSkuFromUrl() {
  * @returns {string|null} The defaultSku value from the block, or null if not found
  */
 function getDefaultSkuFromBlock() {
-  const productDetailsBlock = document.querySelector('.product-details.block');
+  const productDetailsBlock = document.querySelector(COMMERCE_CONSTANTS.SELECTOR_PDP_BLOCK);
   if (!productDetailsBlock) {
     console.warn('No product-details block found');
     return null;
@@ -814,19 +852,25 @@ export function isProductTemplate() {
   });
 }
 
+/**
+ * Builds a localized PDP link for a product using the shared `/products/default` template.
+ * @param {string} [urlKey] Optional product URL key.
+ * @param {string} sku Product SKU.
+ * @returns {string} Localized product URL.
+ */
 export function getProductLink(urlKey, sku) {
   if (!sku) {
     console.warn('getProductLink: sku is missing or empty', { urlKey, sku });
-    return rootLink('/products/default');
+    return rootLink(COMMERCE_CONSTANTS.DEFAULT_PDP_PATH);
   }
 
   // Folder-mapped `/products/{urlKey}/{sku}` pages are not authored for Magento
   // catalogs. Use the shared PDP template with a sku query param instead.
-  const params = new URLSearchParams({ sku: String(sku) });
+  const params = new URLSearchParams({ [COMMERCE_CONSTANTS.QUERY_SKU]: String(sku) });
   if (urlKey) {
-    params.set('urlKey', sanitizeName(urlKey));
+    params.set(COMMERCE_CONSTANTS.QUERY_URL_KEY, sanitizeName(urlKey));
   }
-  return rootLink(`/products/default?${params.toString()}`);
+  return rootLink(`${COMMERCE_CONSTANTS.DEFAULT_PDP_PATH}?${params.toString()}`);
 }
 
 /**
@@ -838,7 +882,9 @@ export function getProductSku() {
     return getDefaultSkuFromBlock();
   }
 
-  return getSkuFromUrl() || getMetadata('sku') || (isProductTemplate() ? getDefaultSkuFromBlock() : null);
+  return getSkuFromUrl()
+    || getMetadata(COMMERCE_CONSTANTS.QUERY_SKU)
+    || (isProductTemplate() ? getDefaultSkuFromBlock() : null);
 }
 
 /**
@@ -846,7 +892,9 @@ export function getProductSku() {
  * @returns {string[]|undefined} Array of option UIDs, or undefined if not found
  */
 export function getOptionsUIDsFromUrl() {
-  return new URLSearchParams(window.location.search).get('optionsUIDs')?.split(',');
+  return new URLSearchParams(window.location.search)
+    .get(COMMERCE_CONSTANTS.QUERY_OPTIONS_UIDS)
+    ?.split(',');
 }
 
 /**
@@ -854,11 +902,12 @@ export function getOptionsUIDsFromUrl() {
  * @returns {string|undefined} Store identifier based on header values or undefined.
  */
 export function getStoreIdentifier() {
-  const headers = getHeaders('cs');
-  const saasStoreIdentifier = 'magento-store-view-code';
-  const acoStoreIdentifier = 'ac-view-id';
+  const headers = getHeaders(HEADER_SCOPES.CATALOG_SERVICE);
   const storeIdentifierKey = Object.keys(headers).find(
-    (key) => [saasStoreIdentifier, acoStoreIdentifier].includes(key.toLowerCase()),
+    (key) => [
+      HTTP_HEADERS.LOWER_MAGENTO_STORE_VIEW_CODE,
+      HTTP_HEADERS.LOWER_AC_VIEW_ID,
+    ].includes(key.toLowerCase()),
   );
   const storeIdentifier = storeIdentifierKey ? headers[storeIdentifierKey] : undefined;
   if (!storeIdentifier) {
@@ -871,34 +920,35 @@ export function getStoreIdentifier() {
 /**
  * Tracks user browsing and purchase history for recommendations.
  * Stores product view history and purchase history in localStorage.
+ * @returns {void}
  */
 function trackHistory() {
-  if (!getConsent('commerce-recommendations')) {
+  if (!getConsent(COMMERCE_CONSTANTS.CONSENT_RECOMMENDATIONS)) {
     return;
   }
   // Store product view history in session storage
   const storeIdentifier = getStoreIdentifier();
   if (storeIdentifier) {
     window.adobeDataLayer.push((dl) => {
-      dl.addEventListener('adobeDataLayer:change', (event) => {
+      dl.addEventListener(EVENT_NAMES.ACDL_CHANGE, (event) => {
         // Speculation Rules prerendering pushes productContext once immediately and
         // again on activation. Ignore the prerender-only push so hovering a link
         // doesn't record a view that never actually happened.
         if (document.prerendering || !event.productContext || !event.productContext.sku) {
           return;
         }
-        const key = `${storeIdentifier}:productViewHistory`;
+        const key = `${storeIdentifier}${STORAGE_KEYS.PRODUCT_VIEW_HISTORY_SUFFIX}`;
         let viewHistory = JSON.parse(window.localStorage.getItem(key) || '[]');
         viewHistory = viewHistory.filter((item) => item.sku !== event.productContext.sku);
         viewHistory.push({ date: new Date().toISOString(), sku: event.productContext.sku });
         window.localStorage.setItem(key, JSON.stringify(viewHistory.slice(-20)));
-      }, { path: 'productContext' });
-      dl.addEventListener('place-order', () => {
-        const shoppingCartContext = dl.getState('shoppingCartContext');
+      }, { path: COMMERCE_CONSTANTS.ACDL_PRODUCT_CONTEXT });
+      dl.addEventListener(EVENT_NAMES.ACDL_PLACE_ORDER, () => {
+        const shoppingCartContext = dl.getState(COMMERCE_CONSTANTS.ACDL_CART_CONTEXT);
         if (!shoppingCartContext) {
           return;
         }
-        const key = `${storeIdentifier}:purchaseHistory`;
+        const key = `${storeIdentifier}${STORAGE_KEYS.PURCHASE_HISTORY_SUFFIX}`;
         const purchasedProducts = shoppingCartContext.items.map((item) => item.product.sku);
         const purchaseHistory = JSON.parse(window.localStorage.getItem(key) || '[]');
         purchaseHistory.push({ date: new Date().toISOString(), items: purchasedProducts });
@@ -910,8 +960,9 @@ function trackHistory() {
 
 /**
  * Sets JSON-LD structured data in the document head.
- * @param {Object} data - The JSON-LD data object
- * @param {string} name - The name identifier for the script element
+ * @param {object} data The JSON-LD data object.
+ * @param {string} name The name identifier for the script element.
+ * @returns {void}
  */
 export function setJsonLd(data, name) {
   const existingScript = document.head.querySelector(`script[data-name="${name}"]`);
@@ -920,8 +971,8 @@ export function setJsonLd(data, name) {
     return;
   }
 
-  const script = document.createElement('script');
-  script.type = 'application/ld+json';
+  const script = document.createElement(DOM_TAGS.SCRIPT);
+  script.type = MIME_TYPES.JSON_LD;
 
   script.innerHTML = JSON.stringify(data);
   script.dataset.name = name;
@@ -930,13 +981,14 @@ export function setJsonLd(data, name) {
 
 /**
  * Loads and displays an error page (e.g., 418) by replacing the current page
- * content. If the code is a 404, we redirect to a non-existant page which
+ * content. If the code is a 404, we redirect to a non-existent page which
  * causes the 404.html from this repo to be loaded.
- * @param {number} [code=404] - The HTTP error code for the error page
+ * @param {number} [code=404] The HTTP error code for the error page.
+ * @returns {Promise<void>}
  */
 export async function loadErrorPage(code = 404) {
   if (code === 404) {
-    window.location.replace('/notfound');
+    window.location.replace(COMMERCE_CONSTANTS.NOT_FOUND_PATH);
     return;
   }
   const htmlText = await fetch(`/${code}.html`).then((response) => {
@@ -946,23 +998,24 @@ export async function loadErrorPage(code = 404) {
     throw new Error(`Error getting ${code} page`);
   });
   const parser = new DOMParser();
-  const doc = parser.parseFromString(htmlText, 'text/html');
+  const doc = parser.parseFromString(htmlText, MIME_TYPES.HTML);
   document.body.innerHTML = doc.body.innerHTML;
   // get dropin styles
-  document.head.querySelectorAll('style[data-dropin]').forEach((style) => {
+  document.head.querySelectorAll(COMMERCE_CONSTANTS.SELECTOR_DROPIN_STYLE).forEach((style) => {
     doc.head.appendChild(style);
   });
   document.head.innerHTML = doc.head.innerHTML;
 
   // When moving script tags via innerHTML, they are not executed. They need to be re-created.
-  const notImportMap = (c) => c.textContent && c.type !== 'importmap';
-  Array.from(document.head.querySelectorAll('script'))
+  const notImportMap = (c) => c.textContent
+    && c.type !== COMMERCE_CONSTANTS.SCRIPT_TYPE_IMPORTMAP;
+  Array.from(document.head.querySelectorAll(DOM_TAGS.SCRIPT))
     .filter(notImportMap)
     .forEach((c) => c.remove());
-  Array.from(doc.head.querySelectorAll('script'))
+  Array.from(doc.head.querySelectorAll(DOM_TAGS.SCRIPT))
     .filter(notImportMap)
     .forEach((oldScript) => {
-      const newScript = document.createElement('script');
+      const newScript = document.createElement(DOM_TAGS.SCRIPT);
       Array.from(oldScript.attributes).forEach(({ name, value }) => {
         newScript.setAttribute(name, value);
       });
@@ -973,11 +1026,11 @@ export async function loadErrorPage(code = 404) {
 }
 
 /**
- * Checks if the user is authenticated
- * @returns {boolean} - true if the user is authenticated
+ * Checks if the user is authenticated.
+ * @returns {boolean} True if the user is authenticated.
  */
 export function checkIsAuthenticated() {
-  return !!getCookie('auth_dropin_user_token') ?? false;
+  return Boolean(getCookie(COOKIE_NAMES.AUTH_USER_TOKEN));
 }
 
 /**
@@ -995,10 +1048,10 @@ export function getConsent(_topic) {
  * @param {Element} element - The element to attach modal functionality to
  */
 function autolinkModals(element) {
-  element.addEventListener('click', async (e) => {
-    const origin = e.target.closest('a');
+  element.addEventListener(COMMERCE_CONSTANTS.EVENT_CLICK, async (e) => {
+    const origin = e.target.closest(DOM_TAGS.A);
 
-    if (origin && origin.href && origin.href.includes('/modals/')) {
+    if (origin && origin.href && origin.href.includes(COMMERCE_CONSTANTS.MODALS_PATH_SEGMENT)) {
       e.preventDefault();
       const { openModal } = await import(`${window.hlx.codeBasePath}/blocks/modal/modal.js`);
       openModal(origin.href);
@@ -1008,39 +1061,41 @@ function autolinkModals(element) {
 
 /**
  * Decorates all sections in a container element.
- * @param {Element} main The container element
+ * @param {Element} main The container element.
+ * @returns {void}
  */
 export function decorateSections(main) {
-  main.querySelectorAll(':scope > div').forEach((section) => {
+  const divUpperTag = DOM_TAGS.DIV.toUpperCase();
+  main.querySelectorAll(COMMERCE_CONSTANTS.SELECTOR_DIRECT_DIV).forEach((section) => {
     const wrappers = [];
     let defaultContent = false;
     [...section.children].forEach((e) => {
-      if (e.classList.contains('richtext')) {
+      if (e.classList.contains(COMMERCE_CONSTANTS.CLASS_RICHTEXT)) {
         e.removeAttribute('class');
         if (!defaultContent) {
-          const wrapper = document.createElement('div');
-          wrapper.classList.add('default-content-wrapper');
+          const wrapper = document.createElement(DOM_TAGS.DIV);
+          wrapper.classList.add(COMMERCE_CONSTANTS.CLASS_DEFAULT_CONTENT);
           wrappers.push(wrapper);
           defaultContent = true;
         }
-      } else if (e.tagName === 'DIV' || !defaultContent) {
-        const wrapper = document.createElement('div');
+      } else if (e.tagName === divUpperTag || !defaultContent) {
+        const wrapper = document.createElement(DOM_TAGS.DIV);
         wrappers.push(wrapper);
-        defaultContent = e.tagName !== 'DIV';
-        if (defaultContent) wrapper.classList.add('default-content-wrapper');
+        defaultContent = e.tagName !== divUpperTag;
+        if (defaultContent) wrapper.classList.add(COMMERCE_CONSTANTS.CLASS_DEFAULT_CONTENT);
       }
       wrappers[wrappers.length - 1].append(e);
     });
     wrappers.forEach((wrapper) => section.append(wrapper));
-    section.classList.add('section');
-    section.dataset.sectionStatus = 'initialized';
+    section.classList.add(COMMERCE_CONSTANTS.CLASS_SECTION);
+    section.dataset.sectionStatus = COMMERCE_CONSTANTS.SECTION_STATUS_INITIALIZED;
     section.style.display = 'none';
 
-    const sectionMeta = section.querySelector('div.section-metadata');
+    const sectionMeta = section.querySelector(COMMERCE_CONSTANTS.SELECTOR_SECTION_META);
     if (sectionMeta) {
       const meta = readBlockConfig(sectionMeta);
       Object.keys(meta).forEach((key) => {
-        if (key === 'style') {
+        if (key === COMMERCE_CONSTANTS.META_KEY_STYLE) {
           meta.style
             .split(',')
             .filter(Boolean)

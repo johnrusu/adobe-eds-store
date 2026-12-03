@@ -8,7 +8,9 @@ import {
   PAYMENT_STATUS,
   DIAGNOSTICS,
   CHECKOUT_SELECTOR,
+  MINI_CART_PANEL_SELECTOR,
   BLOCKED_CLASS,
+  STATUS_PROCESSING_CLASS,
   HIDDEN_CLASS,
   LOADING_CLASS,
 } from './constants.js';
@@ -35,6 +37,8 @@ function setWalletContainerVisible(container, visible) {
  */
 export function createCheckoutView(ctx) {
   const { state, wallets, primaryWallet } = ctx;
+  /** @type {Element|null} Mini-cart panel locked while a wallet attempt is active. */
+  let lockedPanel = null;
 
   /**
    * Remove the current inline payment feedback.
@@ -43,6 +47,7 @@ export function createCheckoutView(ctx) {
   function clearPaymentStatus() {
     state.statusAlert?.remove();
     state.statusAlert = null;
+    state.statusContainer?.classList.remove(STATUS_PROCESSING_CLASS);
     state.statusContainer?.replaceChildren();
   }
 
@@ -56,6 +61,7 @@ export function createCheckoutView(ctx) {
     if (!state.statusContainer) return null;
     const config = PAYMENT_STATUS[status] || PAYMENT_STATUS.info;
     clearPaymentStatus();
+    state.statusContainer.classList.toggle(STATUS_PROCESSING_CLASS, status === STATUS.INFO);
     try {
       state.statusAlert = await UI.render(InLineAlert, {
         heading: config.heading,
@@ -91,11 +97,37 @@ export function createCheckoutView(ctx) {
   }
 
   /**
-   * Toggle the checkout overlay and its accessible busy state.
+   * Lock or unlock the mini-cart panel, which sits above the page overlay: the wallets, the
+   * checkout and cart links and every other control in it stop responding while a wallet
+   * attempt is active. A panel locked earlier is the one unlocked, even when the wallet
+   * container has left the page since.
+   * @param {boolean} locked Whether to lock the panel.
+   * @returns {void}
+   */
+  function setMiniCartPanelLocked(locked) {
+    const panel = locked
+      ? primaryWallet.container?.closest?.(MINI_CART_PANEL_SELECTOR)
+      : lockedPanel;
+    lockedPanel = locked ? panel || null : null;
+    if (!panel) {
+      return;
+    }
+    panel.inert = locked;
+    if (locked) {
+      panel.setAttribute(ARIA.BUSY, ARIA.TRUE);
+    } else {
+      panel.removeAttribute(ARIA.BUSY);
+    }
+  }
+
+  /**
+   * Toggle the checkout overlay and its accessible busy state, and lock the mini-cart panel
+   * when the wallets are in it.
    * @param {boolean} blocked Whether to block checkout interaction.
    * @returns {void}
    */
   function setCheckoutBlocked(blocked) {
+    setMiniCartPanelLocked(blocked);
     const target = getBlockingTarget();
     if (!target) {
       return;

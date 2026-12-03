@@ -1,4 +1,5 @@
 import { buildOrderDetailsUrl } from '../commerce-checkout/utils.js';
+import { MINI_CART_PANEL_SELECTOR } from './constants.js';
 
 /**
  * Show an order placed by a cart-surface Express Checkout (the cart page or the mini-cart)
@@ -21,7 +22,7 @@ export async function showExpressCheckoutOrder(orderData) {
     '../commerce-checkout-success/commerce-checkout-success.js'
   );
   window.history.replaceState({}, '', buildOrderDetailsUrl(orderData));
-  document.querySelector('.minicart-panel')?.classList.remove('nav-tools-panel--show');
+  document.querySelector(MINI_CART_PANEL_SELECTOR)?.classList.remove('nav-tools-panel--show');
   document.querySelector('.nav-cart-button')?.setAttribute('aria-expanded', 'false');
   const main = document.querySelector('main');
   if (!main) return;

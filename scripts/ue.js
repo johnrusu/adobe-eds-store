@@ -10,26 +10,47 @@
  * governing permissions and limitations under the License.
  */
 
+/**
+ * @file Universal Editor mutation observers and authoring event handlers.
+ */
+
+/** Internal modules */
 import { showSlide } from '../blocks/carousel/carousel.js';
+import {
+  ARIA_ATTRS,
+  DOM_TAGS,
+  EVENT_NAMES,
+  UE_CONSTANTS,
+} from './constants.js';
 import { moveInstrumentation } from './ue-utils.js';
 
+/**
+ * Observes DOM mutations in cards, carousel, and accordion blocks so Universal Editor
+ * instrumentation attributes are preserved across decoration transforms.
+ * @returns {void}
+ */
 const setupObservers = () => {
-  const mutatingBlocks = document.querySelectorAll('div.cards, div.carousel, div.accordion');
+  const mutatingBlocks = document.querySelectorAll(UE_CONSTANTS.MUTATING_BLOCKS_SELECTOR);
   const observer = new MutationObserver((mutations) => {
     mutations.forEach((mutation) => {
-      if (mutation.type === 'childList' && mutation.target.tagName === 'DIV') {
+      if (mutation.type === UE_CONSTANTS.MUTATION_CHILD_LIST
+        && mutation.target.tagName === DOM_TAGS.DIV.toUpperCase()) {
         const addedElements = mutation.addedNodes;
         const removedElements = mutation.removedNodes;
 
         // detect the mutation type of the block or picture (for cards)
-        const type = mutation.target.classList.contains('cards-card-image') ? 'cards-image' : mutation.target.attributes['data-aue-component']?.value;
+        const type = mutation.target.classList.contains(UE_CONSTANTS.CARDS_IMAGE_CLASS)
+          ? UE_CONSTANTS.COMPONENT_CARDS_IMAGE
+          : mutation.target.attributes[UE_CONSTANTS.ATTR_COMPONENT]?.value;
 
         switch (type) {
-          case 'cards':
+          case UE_CONSTANTS.COMPONENT_CARDS:
             // handle card div > li replacements
-            if (addedElements.length === 1 && addedElements[0].tagName === 'UL') {
+            if (addedElements.length === 1
+              && addedElements[0].tagName === DOM_TAGS.UL.toUpperCase()) {
               const ulEl = addedElements[0];
-              const removedDivEl = [...mutation.removedNodes].filter((node) => node.tagName === 'DIV');
+              const removedDivEl = [...mutation.removedNodes]
+                .filter((node) => node.tagName === DOM_TAGS.DIV.toUpperCase());
               removedDivEl.forEach((div, index) => {
                 if (index < ulEl.children.length) {
                   moveInstrumentation(div, ulEl.children[index]);
@@ -37,35 +58,53 @@ const setupObservers = () => {
               });
             }
             break;
-          case 'cards-image':
+          case UE_CONSTANTS.COMPONENT_CARDS_IMAGE:
             // handle card-image picture replacements
-            if (mutation.target.classList.contains('cards-card-image')) {
-              const addedPictureEl = [...mutation.addedNodes].filter((node) => node.tagName === 'PICTURE');
-              const removedPictureEl = [...mutation.removedNodes].filter((node) => node.tagName === 'PICTURE');
+            if (mutation.target.classList.contains(UE_CONSTANTS.CARDS_IMAGE_CLASS)) {
+              const pictureTag = DOM_TAGS.PICTURE.toUpperCase();
+              const addedPictureEl = [...mutation.addedNodes]
+                .filter((node) => node.tagName === pictureTag);
+              const removedPictureEl = [...mutation.removedNodes]
+                .filter((node) => node.tagName === pictureTag);
               if (addedPictureEl.length === 1 && removedPictureEl.length === 1) {
-                const oldImgEL = removedPictureEl[0].querySelector('img');
-                const newImgEl = addedPictureEl[0].querySelector('img');
+                const oldImgEL = removedPictureEl[0].querySelector(DOM_TAGS.IMG);
+                const newImgEl = addedPictureEl[0].querySelector(DOM_TAGS.IMG);
                 if (oldImgEL && newImgEl) {
                   moveInstrumentation(oldImgEL, newImgEl);
                 }
               }
             }
             break;
-          case 'accordion':
-            if (addedElements.length === 1 && addedElements[0].tagName === 'DETAILS') {
+          case UE_CONSTANTS.COMPONENT_ACCORDION:
+            if (addedElements.length === 1
+              && addedElements[0].tagName === DOM_TAGS.DETAILS.toUpperCase()) {
               moveInstrumentation(removedElements[0], addedElements[0]);
-              moveInstrumentation(removedElements[0].querySelector('div'), addedElements[0].querySelector('summary'));
+              moveInstrumentation(
+                removedElements[0].querySelector(DOM_TAGS.DIV),
+                addedElements[0].querySelector(DOM_TAGS.SUMMARY),
+              );
             }
             break;
-          case 'carousel':
-            if (removedElements.length === 1 && removedElements[0].attributes['data-aue-component']?.value === 'carousel-item') {
-              const resourceAttr = removedElements[0].getAttribute('data-aue-resource');
+          case UE_CONSTANTS.COMPONENT_CAROUSEL:
+            if (
+              removedElements.length === 1
+              && removedElements[0].attributes[UE_CONSTANTS.ATTR_COMPONENT]?.value
+                === UE_CONSTANTS.COMPONENT_CAROUSEL_ITEM
+            ) {
+              const resourceAttr = removedElements[0].getAttribute(UE_CONSTANTS.ATTR_RESOURCE);
               if (resourceAttr) {
                 const itemMatch = resourceAttr.match(/item-(\d+)/);
                 if (itemMatch && itemMatch[1]) {
                   const slideIndex = parseInt(itemMatch[1], 10);
-                  const slides = mutation.target.querySelectorAll('li.carousel-slide');
-                  const targetSlide = Array.from(slides).find((slide) => parseInt(slide.getAttribute('data-slide-index'), 10) === slideIndex);
+                  const slides = mutation.target.querySelectorAll(
+                    UE_CONSTANTS.CAROUSEL_SLIDE_SELECTOR,
+                  );
+                  const targetSlide = Array.from(slides).find(
+                    (slide) => parseInt(
+                      slide.getAttribute(UE_CONSTANTS.ATTR_SLIDE_INDEX),
+                      10,
+                    ) === slideIndex,
+                  );
                   if (targetSlide) {
                     moveInstrumentation(removedElements[0], targetSlide);
                   }
@@ -85,59 +124,67 @@ const setupObservers = () => {
   });
 };
 
+/**
+ * Registers Universal Editor event listeners for content patching, UI selection, and content moves.
+ * @returns {void}
+ */
 const setupUEEventHandlers = () => {
   // For each img source change, update the srcsets of the parent picture sources
-  document.addEventListener('aue:content-patch', (event) => {
+  document.addEventListener(EVENT_NAMES.UE_CONTENT_PATCH, (event) => {
     if (event.detail.patch.name.match(/img.*\[src\]/)) {
       const newImgSrc = event.detail.patch.value;
-      const picture = event.srcElement.querySelector('picture');
+      const picture = event.srcElement.querySelector(DOM_TAGS.PICTURE);
 
       if (picture) {
-        picture.querySelectorAll('source').forEach((source) => {
-          source.setAttribute('srcset', newImgSrc);
+        picture.querySelectorAll(DOM_TAGS.SOURCE).forEach((source) => {
+          source.setAttribute(UE_CONSTANTS.ATTR_SRCSET, newImgSrc);
         });
       }
     }
   });
 
-  document.addEventListener('aue:ui-select', (event) => {
+  document.addEventListener(EVENT_NAMES.UE_UI_SELECT, (event) => {
     const { detail } = event;
     const resource = detail?.resource;
 
     if (resource) {
-      const element = document.querySelector(`[data-aue-resource="${resource}"]`);
+      const element = document.querySelector(`[${UE_CONSTANTS.ATTR_RESOURCE}="${resource}"]`);
       if (!element) {
         return;
       }
-      const blockEl = element.parentElement?.closest('.block[data-aue-resource]') || element?.closest('.block[data-aue-resource]');
+      const blockEl = element.parentElement?.closest(UE_CONSTANTS.BLOCK_RESOURCE_SELECTOR)
+        || element?.closest(UE_CONSTANTS.BLOCK_RESOURCE_SELECTOR);
       if (blockEl) {
-        const block = blockEl.getAttribute('data-aue-component');
-        const index = element.getAttribute('data-slide-index');
+        const block = blockEl.getAttribute(UE_CONSTANTS.ATTR_COMPONENT);
+        const index = element.getAttribute(UE_CONSTANTS.ATTR_SLIDE_INDEX);
 
         switch (block) {
-          case 'accordion':
-            blockEl.querySelectorAll('details').forEach((details) => {
+          case UE_CONSTANTS.COMPONENT_ACCORDION:
+            blockEl.querySelectorAll(DOM_TAGS.DETAILS).forEach((details) => {
               details.open = false;
             });
             element.open = true;
             break;
-          case 'carousel':
+          case UE_CONSTANTS.COMPONENT_CAROUSEL:
             if (index) {
               showSlide(blockEl, index);
             }
             break;
-          case 'tabs':
+          case UE_CONSTANTS.COMPONENT_TABS:
             if (element === block) {
               return;
             }
-            blockEl.querySelectorAll('[role=tabpanel]').forEach((panel) => {
-              panel.setAttribute('aria-hidden', true);
+            blockEl.querySelectorAll(UE_CONSTANTS.TABS_PANEL_SELECTOR).forEach((panel) => {
+              panel.setAttribute(ARIA_ATTRS.HIDDEN, true);
             });
-            element.setAttribute('aria-hidden', false);
-            blockEl.querySelector('.tabs-list').querySelectorAll('button').forEach((btn) => {
-              btn.setAttribute('aria-selected', false);
-            });
-            blockEl.querySelector(`[aria-controls=${element?.id}]`).setAttribute('aria-selected', true);
+            element.setAttribute(ARIA_ATTRS.HIDDEN, false);
+            blockEl.querySelector(UE_CONSTANTS.TABS_LIST_SELECTOR)
+              .querySelectorAll(DOM_TAGS.BUTTON)
+              .forEach((btn) => {
+                btn.setAttribute(ARIA_ATTRS.SELECTED, false);
+              });
+            blockEl.querySelector(`[aria-controls=${element?.id}]`)
+              .setAttribute(ARIA_ATTRS.SELECTED, true);
             break;
           default:
             break;
@@ -146,11 +193,15 @@ const setupUEEventHandlers = () => {
     }
   });
 
-  document.addEventListener('aue:content-move', () => {
+  document.addEventListener(EVENT_NAMES.UE_CONTENT_MOVE, () => {
     window.location.reload();
   });
 };
 
+/**
+ * Initializes Universal Editor mutation observers and event listeners.
+ * @returns {void}
+ */
 export default () => {
   setupObservers();
   setupUEEventHandlers();

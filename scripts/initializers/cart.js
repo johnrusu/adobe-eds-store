@@ -1,21 +1,18 @@
-import { initializers } from '@dropins/tools/initializer.js';
+/**
+ * @file Cart drop-in initializer.
+ */
+
+/** Drop-in APIs */
 import { initialize, setEndpoint } from '@dropins/storefront-cart/api.js';
-import { initializeDropin } from './index.js';
-import { CORE_FETCH_GRAPHQL, fetchPlaceholders } from '../commerce.js';
 
-await initializeDropin(async () => {
-  // Set Fetch GraphQL (Core)
-  setEndpoint(CORE_FETCH_GRAPHQL);
+/** Internal modules */
+import { CORE_FETCH_GRAPHQL } from '../commerce.js';
+import { PLACEHOLDER_PATHS } from '../constants.js';
+import { mountStandardDropin } from './index.js';
 
-  // Fetch placeholders
-  const labels = await fetchPlaceholders('placeholders/cart.json');
-
-  const langDefinitions = {
-    default: {
-      ...labels,
-    },
-  };
-
-  // Initialize cart
-  return initializers.mountImmediately(initialize, { langDefinitions });
-})();
+await mountStandardDropin({
+  initialize,
+  setEndpoint,
+  endpoint: CORE_FETCH_GRAPHQL,
+  placeholderPath: PLACEHOLDER_PATHS.CART,
+});

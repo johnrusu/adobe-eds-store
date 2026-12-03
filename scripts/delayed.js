@@ -1,52 +1,77 @@
-import { getConfigValue } from '@dropins/tools/lib/aem/configs.js';
-import { getUserTokenCookie } from './initializers/index.js';
-import { getConsent } from './commerce.js';
+/**
+ * @file Delayed analytics initialization (Adobe Client Data Layer and Commerce events).
+ */
 
+/** Drop-in tools */
+import { getConfigValue } from '@dropins/tools/lib/aem/configs.js';
+
+/** Internal modules */
+import { getConsent } from './commerce.js';
+import {
+  ANALYTICS_CONFIG_KEYS,
+  ANALYTICS_CONSTANTS,
+  CONFIG_KEYS,
+  EVENT_NAMES,
+} from './constants.js';
+import { getUserTokenCookie } from './initializers/index.js';
+
+/**
+ * Initializes Adobe Commerce analytics contexts in the data layer and loads
+ * the Commerce events SDK and collector when configured and consented.
+ * @returns {Promise<void>}
+ */
 async function initAnalytics() {
   try {
     // Load Commerce events SDK and collector
     // only if "analytics" has been added to the config.
-    const analyticsConfig = getConfigValue('analytics');
+    const analyticsConfig = getConfigValue(CONFIG_KEYS.ANALYTICS);
 
-    if (analyticsConfig && getConsent('commerce-collection')) {
+    if (analyticsConfig && getConsent(ANALYTICS_CONSTANTS.CONSENT_TOPIC)) {
+      const aepImsOrgId = analyticsConfig[ANALYTICS_CONFIG_KEYS.AEP_IMS_ORG_ID];
+      const aepDatastreamId = analyticsConfig[ANALYTICS_CONFIG_KEYS.AEP_DATASTREAM_ID];
+      const locale = analyticsConfig[ANALYTICS_CONFIG_KEYS.LOCALE];
+
       window.adobeDataLayer.push(
         {
           storefrontInstanceContext: {
-            baseCurrencyCode: analyticsConfig['base-currency-code'],
-            environment: analyticsConfig.environment,
-            environmentId: analyticsConfig['environment-id'],
-            storeCode: analyticsConfig['store-code'],
-            storefrontTemplate: 'EDS',
-            storeId: parseInt(analyticsConfig['store-id'], 10),
-            storeName: analyticsConfig['store-name'],
-            storeUrl: analyticsConfig['store-url'],
-            storeViewCode: analyticsConfig['store-view-code'],
-            storeViewCurrencyCode: analyticsConfig['base-currency-code'],
-            storeViewId: parseInt(analyticsConfig['store-view-id'], 10),
-            storeViewName: analyticsConfig['store-view-name'],
-            websiteCode: analyticsConfig['website-code'],
-            websiteId: parseInt(analyticsConfig['website-id'], 10),
-            websiteName: analyticsConfig['website-name'],
-            viewId: analyticsConfig['view-id'], // applicable for ACO storefronts
+            baseCurrencyCode: analyticsConfig[ANALYTICS_CONFIG_KEYS.BASE_CURRENCY_CODE],
+            environment: analyticsConfig[ANALYTICS_CONFIG_KEYS.ENVIRONMENT],
+            environmentId: analyticsConfig[ANALYTICS_CONFIG_KEYS.ENVIRONMENT_ID],
+            storeCode: analyticsConfig[ANALYTICS_CONFIG_KEYS.STORE_CODE],
+            storefrontTemplate: ANALYTICS_CONSTANTS.STOREFRONT_TEMPLATE,
+            storeId: parseInt(analyticsConfig[ANALYTICS_CONFIG_KEYS.STORE_ID], 10),
+            storeName: analyticsConfig[ANALYTICS_CONFIG_KEYS.STORE_NAME],
+            storeUrl: analyticsConfig[ANALYTICS_CONFIG_KEYS.STORE_URL],
+            storeViewCode: analyticsConfig[ANALYTICS_CONFIG_KEYS.STORE_VIEW_CODE],
+            storeViewCurrencyCode: analyticsConfig[ANALYTICS_CONFIG_KEYS.BASE_CURRENCY_CODE],
+            storeViewId: parseInt(analyticsConfig[ANALYTICS_CONFIG_KEYS.STORE_VIEW_ID], 10),
+            storeViewName: analyticsConfig[ANALYTICS_CONFIG_KEYS.STORE_VIEW_NAME],
+            websiteCode: analyticsConfig[ANALYTICS_CONFIG_KEYS.WEBSITE_CODE],
+            websiteId: parseInt(analyticsConfig[ANALYTICS_CONFIG_KEYS.WEBSITE_ID], 10),
+            websiteName: analyticsConfig[ANALYTICS_CONFIG_KEYS.WEBSITE_NAME],
+            // applicable for ACO storefronts
+            viewId: analyticsConfig[ANALYTICS_CONFIG_KEYS.VIEW_ID],
             // setting locale if defined, applicable for ACO storefronts
-            ...(analyticsConfig.locale && { locale: analyticsConfig.locale }),
+            ...(locale && { locale }),
           },
         },
         {
           eventForwardingContext: {
             commerce: true,
-            aep: !!(analyticsConfig['aep-ims-org-id'] && analyticsConfig['aep-datastream-id']),
+            aep: !!(aepImsOrgId && aepDatastreamId),
           },
         },
         {
           shopperContext: {
-            shopperId: getUserTokenCookie() ? 'logged-in' : 'guest',
+            shopperId: getUserTokenCookie()
+              ? ANALYTICS_CONSTANTS.SHOPPER_LOGGED_IN
+              : ANALYTICS_CONSTANTS.SHOPPER_GUEST,
           },
         },
         {
           aepContext: {
-            imsOrgId: analyticsConfig['aep-ims-org-id'],
-            datastreamId: analyticsConfig['aep-datastream-id'],
+            imsOrgId: aepImsOrgId,
+            datastreamId: aepDatastreamId,
           },
         },
       );
@@ -61,7 +86,7 @@ async function initAnalytics() {
 }
 
 if (document.prerendering) {
-  document.addEventListener('prerenderingchange', initAnalytics, { once: true });
+  document.addEventListener(EVENT_NAMES.PRERENDERING_CHANGE, initAnalytics, { once: true });
 } else {
   initAnalytics();
 }

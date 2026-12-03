@@ -455,6 +455,50 @@ describe('express-checkout-mini-cart EDS block', () => {
     expect(event.paymentFailed).not.toHaveBeenCalled();
   });
 
+  test('locks the whole mini-cart panel while a wallet payment runs', async () => {
+    const miniCart = loadMiniCart();
+    miniCart.host.className = 'minicart-panel';
+    await renderAndMount(miniCart);
+    const panel = miniCart.host;
+    const { handlers } = miniCart.wallet('paypal').element;
+
+    expect(panel.inert).toBe(false);
+    await handlers.click(sheetEvent());
+    expect(panel.inert).toBe(true);
+    expect(panel.attributes['aria-busy']).toBe('true');
+
+    // Closing the wallet sheet unlocks it again.
+    handlers.cancel();
+    expect(panel.inert).toBe(false);
+    expect(panel.attributes['aria-busy']).toBeUndefined();
+  });
+
+  test('unlocks the mini-cart panel when the payment ends', async () => {
+    const miniCart = loadMiniCart();
+    miniCart.host.className = 'minicart-panel';
+    miniCart.mocks.accountApi.getAttributesForm
+      .mockResolvedValue([{ code: 'telephone', required: false }]);
+    await renderAndMount(miniCart, { cart: cartModel(45) });
+    miniCart.mocks.cartApi.refreshCart.mockResolvedValue(cartModel(45));
+    miniCart.mocks.checkoutApi.getCart.mockResolvedValue(checkoutModel({
+      billingAddress: commerceAddress(),
+      shippingAddresses: [commerceAddress()],
+    }));
+
+    await payWith(miniCart.wallet('paypal'), {
+      billingDetails: {
+        ...walletAddress('Ada Lovelace', '1 Billing Street'),
+        email: 'ada@example.com',
+      },
+      shippingAddress: walletAddress('Ada Lovelace', '2 Shipping Street'),
+      shippingRate: { id: 'flatrate:flatrate' },
+    });
+
+    expect(miniCart.mocks.orderApi.placeOrder).toHaveBeenCalled();
+    expect(miniCart.host.inert).toBe(false);
+    expect(miniCart.host.attributes['aria-busy']).toBeUndefined();
+  });
+
   test('asks the shopper to approve again when the placed address changes the total', async () => {
     const miniCart = loadMiniCart();
     await renderAndMount(miniCart);

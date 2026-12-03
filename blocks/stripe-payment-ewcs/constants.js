@@ -38,7 +38,6 @@ export const UPDATING_MESSAGE = 'Updating your total…';
 // cannot stay blocked. Longer than a session request (15 s) plus loading its actions.
 export const UPDATING_MAX_DURATION = 20000;
 // Event of the Payment Element once it can be filled in
-export const PAYMENT_ELEMENT_READY_EVENT = 'ready';
 
 // Notice shown while the cart lacks what the session needs
 export const CART_INCOMPLETE_NOTICE_CLASS = 'stripe-cart-incomplete';
