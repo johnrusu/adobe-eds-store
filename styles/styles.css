@@ -991,13 +991,13 @@ body .account-addresses-wrapper--select-view input[type="radio"]:focus-visible +
 body .account-addresses-wrapper--select-view input[type="radio"] + .account-addresses-wrapper__label > .account-actions-address.account-actions-address--address {
   height: auto;
   padding: var(--spacing-medium);
-  border: var(--shape-border-width-1) dashed var(--commerce-field-border-color);
+  border: var(--shape-border-width-1) dashed var(--color-brand-500);
   border-radius: var(--commerce-panel-radius);
   background-color: var(--commerce-panel-background);
 }
 
 body .account-addresses-wrapper--select-view input[type="radio"] + .account-addresses-wrapper__label > .account-actions-address.account-actions-address--address:hover {
-  border-color: var(--color-brand-500);
+  background-color: var(--commerce-selected-background);
 }
 
 body .account-addresses-wrapper--select-view .account-actions-address--address .account-actions-address__title,
