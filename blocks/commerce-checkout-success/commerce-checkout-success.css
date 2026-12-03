@@ -51,6 +51,33 @@
   cursor: pointer;
 }
 
+/* Order items: one row per item with a thin rule between rows. The drop-in's own bottom
+   margins and grid gap are replaced by the row padding, so the list is not stretched. */
+.order-confirmation .order-order-product-list-content__items {
+  gap: 0;
+  margin: 0;
+}
+
+.order-confirmation .order-confirmation-cart-summary-item {
+  margin-bottom: 0;
+}
+
+.order-confirmation .order-order-product-list-content__items > li {
+  padding: var(--spacing-medium) 0;
+}
+
+.order-confirmation .order-order-product-list-content__items > li:first-child {
+  padding-top: 0;
+}
+
+.order-confirmation .order-order-product-list-content__items > li:last-child {
+  padding-bottom: 0;
+}
+
+.order-confirmation .order-order-product-list-content__items > li:not(:last-child) {
+  border-bottom: var(--commerce-divider);
+}
+
 /* Hide empty blocks */
 .order-confirmation__block:empty {
   display: none;

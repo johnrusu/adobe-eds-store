@@ -39,6 +39,12 @@ import { createStripeApi, fetchInitParams } from './stripe-api.js';
 import { loadStripeJs } from '../stripe-shared/stripe-helpers.js';
 import { createOrderSummary } from './order-summary.js';
 import { createCheckoutView } from './checkout-view.js';
+import {
+  acquireConfirmationLock,
+  isConfirmationLockedByOther,
+  onConfirmationLockReleased,
+  releaseConfirmationLock,
+} from './confirmation-lock.js';
 
 loadCSS(STYLESHEET_URL);
 
@@ -117,6 +123,9 @@ export function createExpressCheckout(surface) {
   } = surface;
   // Customer-facing texts, with the surface's replacements
   const messages = { ...MESSAGES, ...location.messages };
+  // Cart surfaces share a cart on one page, so only one of them confirms at a time.
+  // The checkout page has a single surface and does not use the lock.
+  const usesPageLock = Boolean(location.walletOwnsAddresses);
   const {
     getCheckoutPhone,
     isVirtualCart,
@@ -500,11 +509,28 @@ export function createExpressCheckout(surface) {
    */
   function handleConfirm(event) {
     if (!state.activeConfirmation) {
+      if (usesPageLock && !acquireConfirmationLock(surface)) {
+        return rejectConfirmationInProgress(event);
+      }
       state.activeConfirmation = runConfirmation(event).finally(() => {
         state.activeConfirmation = null;
+        if (usesPageLock) {
+          releaseConfirmationLock(surface);
+        }
       });
     }
     return state.activeConfirmation;
+  }
+
+  /**
+   * Fail a wallet attempt while another surface of the page is confirming a payment.
+   * @param {Object} event Stripe Express Checkout event.
+   * @returns {Promise<boolean>} Always false.
+   */
+  async function rejectConfirmationInProgress(event) {
+    await setPaymentStatus(MESSAGES.CONFIRMATION_IN_PROGRESS, STATUS.ERROR);
+    notifyPaymentFailure(event);
+    return false;
   }
 
   /**
@@ -677,6 +703,11 @@ export function createExpressCheckout(surface) {
    */
   async function synchronizeMountedElement() {
     if (!primaryWallet.container || state.modalOpen || state.confirmationInProgress) {
+      return;
+    }
+    // Another surface is writing to the shared cart. Wait for it: the release below
+    // synchronizes this surface with the new cart state.
+    if (usesPageLock && isConfirmationLockedByOther(surface)) {
       return;
     }
     if (!isStripeMethodOffered()) {
@@ -856,6 +887,11 @@ export function createExpressCheckout(surface) {
     state.confirmedCartId = null;
     destroyExpressCheckout();
   });
+  if (usesPageLock) {
+    onConfirmationLockReleased(() => {
+      synchronizeMountedElement();
+    });
+  }
 
   return {
     decorate,

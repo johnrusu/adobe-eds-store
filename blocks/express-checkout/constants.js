@@ -109,6 +109,10 @@ export const CHECKOUT_SELECTOR = '.commerce-checkout';
 // Prefix of the mini-cart's wallet container IDs: the prefix plus a WALLET_NAMES value
 export const MINI_CART_ID_PREFIX = `${BLOCK_CLASS}-mini-cart-`;
 
+// Prefix of the cart page's wallet container IDs, which differ from the mini-cart's so that
+// both surfaces can be on one page
+export const CART_PAGE_ID_PREFIX = `${BLOCK_CLASS}-cart-`;
+
 // Fields a cart surface requests from every wallet. PayPal is not asked for the phone:
 // it shows its button only when it can provide one, which it normally cannot.
 export const CART_REQUESTED_FIELDS = Object.freeze({
@@ -241,6 +245,7 @@ export const MESSAGES = Object.freeze({
   CREATING_ORDER: 'Payment confirmed. We are creating your order.',
   ORDER_FAILED: 'Adobe Commerce did not create the order.',
   ORDER_PLACED: 'Your payment was successful and your order has been placed.',
+  CONFIRMATION_IN_PROGRESS: 'Another Express Checkout payment is in progress for this cart.',
   // Shown when the order was placed but the surface could not display it
   ORDER_PLACED_NUMBER: (orderNumber) => `Your payment was successful and your order ${orderNumber} has been placed.`,
   PAYMENT_FAILED: 'Express Checkout could not complete the payment.',

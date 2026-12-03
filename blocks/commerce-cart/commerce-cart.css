@@ -50,6 +50,7 @@
 
 .commerce-cart .cart__list .cart-cart-summary-list,
 .commerce-cart .cart__right-column .cart-order-summary,
+.commerce-cart .cart__express-checkout,
 .commerce-cart .cart__gift-options .dropin-card {
   padding: var(--commerce-panel-padding);
   border: var(--commerce-panel-border);
@@ -59,6 +60,24 @@
 
 .commerce-cart .cart__gift-options .dropin-card__content {
   padding: 0;
+}
+
+/* Express Checkout under the order summary: a panel like the summary, shown only while it
+   has wallets. The Checkout button is above it, so the "or" separator is dropped, and the
+   title takes the style of the other panel titles. */
+.commerce-cart .cart__express-checkout:not(:has(.stripe-express-checkout:not([hidden]))) {
+  display: none;
+}
+
+.commerce-cart .cart__express-checkout .stripe-express-checkout-heading {
+  color: var(--color-neutral-800);
+  font: var(--type-headline-2-strong-font);
+  letter-spacing: var(--type-headline-2-strong-letter-spacing);
+  margin: 0 0 var(--spacing-small);
+}
+
+.commerce-cart .cart__express-checkout .stripe-express-checkout-separator {
+  display: none;
 }
 
 /* Empty cart message sits directly in the list panel (no box inside the box) */

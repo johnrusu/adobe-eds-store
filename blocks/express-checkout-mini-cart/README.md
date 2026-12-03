@@ -18,7 +18,7 @@ Copy `blocks/express-checkout/`, `blocks/express-checkout-mini-cart/` and `block
 
 ```js
 import { renderMiniCartExpressCheckout } from '../express-checkout-mini-cart/express-checkout-mini-cart.js';
-import { buildOrderDetailsUrl } from '../commerce-checkout/utils.js';
+import { showExpressCheckoutOrder } from '../express-checkout/show-placed-order.js';
 
 // The mini-cart already loads the cart initializer. Express Checkout also needs:
 import '../../scripts/initializers/checkout.js'; // cart addresses and the Stripe payment method
@@ -31,14 +31,16 @@ PreCheckoutSection: (ctx) => renderMiniCartExpressCheckout(ctx, {
 }),
 ```
 
-`onOrderPlaced(order)` receives the order from the order drop-in. The storefront's `showExpressCheckoutOrder` in `commerce-mini-cart.js` does what the checkout page does: it replaces the URL with `buildOrderDetailsUrl(order)`, closes the mini-cart, and renders `renderCheckoutSuccess(container, { orderData: order })` in `main`. Without the callback, the shopper stays on the page with a success message.
+`onOrderPlaced(order)` receives the order from the order drop-in. `showExpressCheckoutOrder` (in `express-checkout/show-placed-order.js`, shared with the [cart-page block](../express-checkout-cart/README.md)) does what the checkout page does: it replaces the URL with `buildOrderDetailsUrl(order)`, closes the mini-cart, and renders `renderCheckoutSuccess(container, { orderData: order })` in `main`. It uses the storefront's `commerce-checkout` and `commerce-checkout-success` blocks. Without the callback, the shopper stays on the page with a success message.
+
+The mini-cart can share a page with the cart-page block. A confirmation on one surface blocks a confirmation on the other until it ends; see the cart-page README.
 
 ## Not yet verified
 
-- That the Checkout drop-in calls work outside the checkout page (spike B). The unit tests mock them.
-- What PayPal returns in the confirm event and the Charge (spike A). This decides how often the billing form appears.
+- What PayPal returns for a buyer without a phone number, and for a virtual cart. In the PayPal sandbox a payment on a physical cart returned the shipping address, a phone number and a billing address, so the phone field and the billing form did not appear.
 - Tax estimates for US states. The estimate sends the state the wallet gives as a region name. If Commerce's real total differs, the shopper approves again.
-- The mini-cart and the cart-page block on the same page (phase 3).
+- Apple Pay, Google Pay, Amazon Pay and Klarna from the mini-cart.
+- Stripe.js and Link with the mini-cart and the cart-page block on one page (live check; the unit tests cover the coordination).
 
 ## Tests
 

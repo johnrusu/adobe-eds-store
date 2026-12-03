@@ -28,9 +28,18 @@ import { publishShoppingCartViewEvent } from '@dropins/storefront-cart/api.js';
 import createMiniPDP from '../../scripts/components/commerce-mini-pdp/commerce-mini-pdp.js';
 import createModal from '../modal/modal.js';
 
+// Stripe Express Checkout under the order summary
+import { renderCartExpressCheckout } from '../express-checkout-cart/express-checkout-cart.js';
+import { showExpressCheckoutOrder } from '../express-checkout/show-placed-order.js';
+
 // Initializers
 import '../../scripts/initializers/cart.js';
 import '../../scripts/initializers/wishlist.js';
+// Express Checkout: cart and payment data (checkout), order placement (order)
+// and the billing address form (account)
+import '../../scripts/initializers/checkout.js';
+import '../../scripts/initializers/order.js';
+import '../../scripts/initializers/account.js';
 
 import { readBlockConfig } from '../../scripts/aem.js';
 import { fetchPlaceholders, rootLink, getProductLink } from '../../scripts/commerce.js';
@@ -81,6 +90,7 @@ export default async function decorate(block) {
       </div>
       <div class="cart__right-column">
         <div class="cart__order-summary"></div>
+        <div class="cart__express-checkout"></div>
         <div class="cart__gift-options"></div>
       </div>
     </div>
@@ -92,6 +102,7 @@ export default async function decorate(block) {
   const $notification = fragment.querySelector('.cart__notification');
   const $list = fragment.querySelector('.cart__list');
   const $summary = fragment.querySelector('.cart__order-summary');
+  const $expressCheckout = fragment.querySelector('.cart__express-checkout');
   const $emptyCart = fragment.querySelector('.cart__empty-cart');
   const $giftOptions = fragment.querySelector('.cart__gift-options');
   const $rightColumn = fragment.querySelector('.cart__right-column');
@@ -314,6 +325,9 @@ export default async function decorate(block) {
       },
     })($giftOptions),
   ]);
+
+  // Express Checkout wallets (Link, PayPal, Apple Pay, ...) under the order summary
+  renderCartExpressCheckout($expressCheckout, { onOrderPlaced: showExpressCheckoutOrder });
 
   let cartViewEventPublished = false;
   // Events

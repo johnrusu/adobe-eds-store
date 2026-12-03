@@ -210,7 +210,22 @@ body.stripe-express-checkout-blocked:has(.minicart-panel.nav-tools-panel--show):
   display: none;
 }
 
-body.stripe-express-checkout-blocked .commerce-mini-cart .stripe-express-checkout-status .dropin-in-line-alert__title-container::after {
+/*
+ * Cart page: while its Express Checkout pays, keep its panel (with the status message)
+ * above the page overlay, still non-interactive, and show the spinner in the message.
+ */
+body.stripe-express-checkout-blocked .commerce-cart .cart__express-checkout:has(.stripe-express-checkout-status .dropin-in-line-alert) {
+  pointer-events: none;
+  position: relative;
+  z-index: 9999;
+}
+
+body.stripe-express-checkout-blocked:has(.commerce-cart .cart__express-checkout .stripe-express-checkout-status .dropin-in-line-alert)::after {
+  display: none;
+}
+
+body.stripe-express-checkout-blocked .commerce-mini-cart .stripe-express-checkout-status .dropin-in-line-alert__title-container::after,
+body.stripe-express-checkout-blocked .cart__express-checkout .stripe-express-checkout-status .dropin-in-line-alert__title-container::after {
   width: 16px;
   height: 16px;
   margin-left: auto;
@@ -232,7 +247,8 @@ body.stripe-express-checkout-blocked .commerce-mini-cart .stripe-express-checkou
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.stripe-express-checkout-blocked .commerce-mini-cart .stripe-express-checkout-status .dropin-in-line-alert__title-container::after {
+  body.stripe-express-checkout-blocked .commerce-mini-cart .stripe-express-checkout-status .dropin-in-line-alert__title-container::after,
+  body.stripe-express-checkout-blocked .cart__express-checkout .stripe-express-checkout-status .dropin-in-line-alert__title-container::after {
     animation-duration: 2s;
   }
 }
