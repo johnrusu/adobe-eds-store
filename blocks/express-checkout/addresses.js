@@ -1,25 +1,6 @@
-import { state } from './checkout-state.js';
 import { normalizeAmazonPayAddress } from './amazon-pay.js';
 import { MESSAGES } from './constants.js';
 import { readCheckoutShippingAddress } from '../stripe-shared/stripe-helpers.js';
-
-/**
- * Read shipping from supported Commerce cart model shapes.
- * @returns {Object|null}
- */
-function getCheckoutShippingAddress() {
-  return readCheckoutShippingAddress(state.checkoutData);
-}
-
-/**
- * Read billing from supported Commerce cart model shapes.
- * @returns {Object|null}
- */
-function getCheckoutBillingAddress() {
-  return (
-    state.checkoutData?.billingAddress || state.checkoutData?.billing_address || null
-  );
-}
 
 /**
  * Resolve a Commerce region code or its label fallback.
@@ -91,58 +72,6 @@ function isCompleteCommerceAddress(address) {
 }
 
 /**
- * Read the shipping method selected on the Commerce address.
- * @param {Object} [address] Address in the supported Commerce or wallet format.
- * @returns {Object|null}
- */
-function getSelectedShippingMethod(address = getCheckoutShippingAddress()) {
-  return address?.selectedShippingMethod || address?.selected_shipping_method || null;
-}
-
-/**
- * Check whether either cart model identifies a virtual cart.
- * @returns {boolean}
- */
-function isVirtualCart() {
-  return Boolean(state.checkoutData?.isVirtual || state.cartData?.isVirtual);
-}
-
-/**
- * Read the shipping phone, falling back to the billing phone.
- * @returns {string}
- */
-function getCheckoutPhone() {
-  return (
-    getCheckoutShippingAddress()?.telephone
-    || getCheckoutBillingAddress()?.telephone
-    || ''
-  );
-}
-
-/**
- * Check the shipping-address and delivery-method confirmation gate.
- * @returns {boolean}
- */
-function hasRequiredMagentoShipping() {
-  return (
-    isVirtualCart()
-    || (isCompleteCommerceAddress(getCheckoutShippingAddress())
-      && Boolean(getSelectedShippingMethod()))
-  );
-}
-
-/**
- * Accept complete billing or the bill-to-shipping fallback.
- * @returns {boolean}
- */
-function isCompleteBillingAddress() {
-  return (
-    isCompleteCommerceAddress(getCheckoutBillingAddress())
-    || isCompleteCommerceAddress(getCheckoutShippingAddress())
-  );
-}
-
-/**
  * Split a full name into the first and remaining names required by Commerce.
  * @param {string} name Customer full name.
  * @returns {Object|null}
@@ -159,26 +88,6 @@ function splitCustomerName(name) {
     firstName: parts.shift(),
     lastName: parts.join(' '),
   };
-}
-
-/**
- * Resolve the cart customer name using billing before shipping.
- * @returns {string}
- */
-function getCommerceCustomerName() {
-  const billingAddress = getCheckoutBillingAddress();
-  const shippingAddress = getCheckoutShippingAddress();
-  const firstName = billingAddress?.firstName
-    || billingAddress?.firstname
-    || shippingAddress?.firstName
-    || shippingAddress?.firstname
-    || '';
-  const lastName = billingAddress?.lastName
-    || billingAddress?.lastname
-    || shippingAddress?.lastName
-    || shippingAddress?.lastname
-    || '';
-  return `${firstName} ${lastName}`.trim();
 }
 
 /**
@@ -213,18 +122,6 @@ function isCompleteWalletAddress(walletAddress) {
  */
 const firstCompleteWallet = (...wallets) => wallets
   .find((wallet) => isCompleteWalletAddress(wallet)) || null;
-
-/**
- * Check whether confirmation still needs a wallet address fallback.
- * @returns {boolean}
- */
-function cartNeedsWalletAddresses() {
-  return (
-    (state.walletShippingRequired
-      && !isCompleteCommerceAddress(getCheckoutShippingAddress()))
-    || !isCompleteBillingAddress()
-  );
-}
 
 /**
  * Convert a complete normalized wallet address into Commerce mutation input.
@@ -339,22 +236,136 @@ function toStripeShippingDetailsFromCommerce(address, phone) {
   };
 }
 
+/**
+ * Create the cart-address readers of one Express Checkout surface.
+ * @param {import('./context.js').ExpressCheckoutContext} ctx Surface context.
+ * @returns {Object} Functions bound to the surface.
+ */
+export function createAddresses(ctx) {
+  const { state } = ctx;
+
+  /**
+   * Read shipping from supported Commerce cart model shapes.
+   * @returns {Object|null}
+   */
+  function getCheckoutShippingAddress() {
+    return readCheckoutShippingAddress(state.checkoutData);
+  }
+
+  /**
+   * Read billing from supported Commerce cart model shapes.
+   * @returns {Object|null}
+   */
+  function getCheckoutBillingAddress() {
+    return (
+      state.checkoutData?.billingAddress || state.checkoutData?.billing_address || null
+    );
+  }
+
+  /**
+   * Read the shipping method selected on the Commerce address.
+   * @param {Object} [address] Address in the supported Commerce or wallet format.
+   * @returns {Object|null}
+   */
+  function getSelectedShippingMethod(address = getCheckoutShippingAddress()) {
+    return address?.selectedShippingMethod || address?.selected_shipping_method || null;
+  }
+
+  /**
+   * Check whether either cart model identifies a virtual cart.
+   * @returns {boolean}
+   */
+  function isVirtualCart() {
+    return Boolean(state.checkoutData?.isVirtual || state.cartData?.isVirtual);
+  }
+
+  /**
+   * Read the shipping phone, falling back to the billing phone.
+   * @returns {string}
+   */
+  function getCheckoutPhone() {
+    return (
+      getCheckoutShippingAddress()?.telephone
+      || getCheckoutBillingAddress()?.telephone
+      || ''
+    );
+  }
+
+  /**
+   * Check the shipping-address and delivery-method confirmation gate.
+   * @returns {boolean}
+   */
+  function hasRequiredMagentoShipping() {
+    return (
+      isVirtualCart()
+      || (isCompleteCommerceAddress(getCheckoutShippingAddress())
+        && Boolean(getSelectedShippingMethod()))
+    );
+  }
+
+  /**
+   * Accept complete billing or the bill-to-shipping fallback.
+   * @returns {boolean}
+   */
+  function isCompleteBillingAddress() {
+    return (
+      isCompleteCommerceAddress(getCheckoutBillingAddress())
+      || isCompleteCommerceAddress(getCheckoutShippingAddress())
+    );
+  }
+
+  /**
+   * Resolve the cart customer name using billing before shipping.
+   * @returns {string}
+   */
+  function getCommerceCustomerName() {
+    const billingAddress = getCheckoutBillingAddress();
+    const shippingAddress = getCheckoutShippingAddress();
+    const firstName = billingAddress?.firstName
+      || billingAddress?.firstname
+      || shippingAddress?.firstName
+      || shippingAddress?.firstname
+      || '';
+    const lastName = billingAddress?.lastName
+      || billingAddress?.lastname
+      || shippingAddress?.lastName
+      || shippingAddress?.lastname
+      || '';
+    return `${firstName} ${lastName}`.trim();
+  }
+
+  /**
+   * Check whether confirmation still needs a wallet address fallback.
+   * @returns {boolean}
+   */
+  function cartNeedsWalletAddresses() {
+    return (
+      (state.walletShippingRequired
+        && !isCompleteCommerceAddress(getCheckoutShippingAddress()))
+      || !isCompleteBillingAddress()
+    );
+  }
+
+  return {
+    getSelectedShippingMethod,
+    isVirtualCart,
+    getCheckoutShippingAddress,
+    getCheckoutBillingAddress,
+    getCommerceCustomerName,
+    isCompleteBillingAddress,
+    getCheckoutPhone,
+    hasRequiredMagentoShipping,
+    cartNeedsWalletAddresses,
+  };
+}
+
 export {
-  getSelectedShippingMethod,
-  isVirtualCart,
-  getCheckoutShippingAddress,
   toWalletAddress,
   isCompleteCommerceAddress,
   isCompleteWalletAddress,
   toCommerceAddress,
-  hasRequiredMagentoShipping,
   firstCompleteWallet,
-  getCheckoutBillingAddress,
-  getCommerceCustomerName,
-  isCompleteBillingAddress,
-  getCheckoutPhone,
   toStripeBillingDetails,
   toStripeShippingDetails,
   toStripeShippingDetailsFromCommerce,
-  cartNeedsWalletAddresses,
 };

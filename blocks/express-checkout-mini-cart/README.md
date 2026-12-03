@@ -1,0 +1,47 @@
+# Stripe Express Checkout in the mini-cart
+
+This block renders the Stripe Express Checkout Element (Link, Amazon Pay, Apple Pay, Google Pay, PayPal, Klarna) in the MiniCart `PreCheckoutSection` slot. It uses the shared core in `blocks/express-checkout/` with the cart-surface settings in `express-checkout/cart-location.js`. The checkout-page block keeps its own settings.
+
+## Behaviour
+
+- **Addresses come from the wallet.** For a physical cart, every wallet asks for a shipping address. Email and billing address are always requested. Every wallet except PayPal is asked for a phone number; PayPal hides its button when it must provide one. The wallet's addresses and email replace any that an earlier checkout visit left on the cart.
+- **Missing phone.** When the wallet gives no phone (normally PayPal), the cart has none, and the store requires one (the `telephone` field of the account drop-in's `customer_register_address` form), the payment stops before anything is written to the cart. A phone field appears under the wallets, and the shopper pays with the wallet again. For a virtual cart without any billing address, the billing form asks for the phone instead.
+- **Totals in the wallet sheet.** The cart has no address when the sheet opens, so no rates are sent on click. When the shopper chooses an address, Commerce estimates the rates (`estimateShippingMethods`) and the totals for that address and rate (cart drop-in `getEstimatedTotals`). The sheet shows those totals; nothing is written to the cart yet.
+- **On confirm**, the full addresses, the email and the shipping method are written to the cart. If the real total differs from the shown one, the shopper is asked to approve again and no payment is taken.
+- **Missing billing address.** When the wallet gives no complete billing address and the cart has none, which can happen with a virtual cart, no payment is taken. The block shows a billing address form (the account drop-in's `AddressForm`). It writes each valid entry to the cart, like the checkout page's billing form. The shopper then pays with the wallet again. For a physical cart, the shipping address is used as billing when the wallet gives none, and it replaces a billing address left on the cart by an earlier visit. A billing address on the cart is kept only when the wallet gives no address at all, such as the one entered in the billing form.
+- **After the order** is placed, the block passes it to the host's `onOrderPlaced`, which shows it from that data, as the checkout page does. Opening the order details page instead would read the order again, and Commerce refuses that lookup to a guest for some orders ("Please login to view the order."). The block waits for the host's display. If it fails, the order is still placed and paid, so the status shows the order number instead of a payment error. PayPal orders that return through a redirect are handled by the App Builder `payment-return` action and the webhooks, as on the checkout page.
+- **Not on the checkout page.** The block renders nothing when the page has a `.commerce-checkout` block, whose own Express Checkout handles the cart.
+
+## Installation
+
+Copy `blocks/express-checkout/`, `blocks/express-checkout-mini-cart/` and `blocks/stripe-shared/` to the storefront. In `blocks/commerce-mini-cart/commerce-mini-cart.js`:
+
+```js
+import { renderMiniCartExpressCheckout } from '../express-checkout-mini-cart/express-checkout-mini-cart.js';
+import { buildOrderDetailsUrl } from '../commerce-checkout/utils.js';
+
+// The mini-cart already loads the cart initializer. Express Checkout also needs:
+import '../../scripts/initializers/checkout.js'; // cart addresses and the Stripe payment method
+import '../../scripts/initializers/order.js'; // order placement
+import '../../scripts/initializers/account.js'; // billing address form
+
+// In the MiniCart slots:
+PreCheckoutSection: (ctx) => renderMiniCartExpressCheckout(ctx, {
+  onOrderPlaced: showExpressCheckoutOrder,
+}),
+```
+
+`onOrderPlaced(order)` receives the order from the order drop-in. The storefront's `showExpressCheckoutOrder` in `commerce-mini-cart.js` does what the checkout page does: it replaces the URL with `buildOrderDetailsUrl(order)`, closes the mini-cart, and renders `renderCheckoutSuccess(container, { orderData: order })` in `main`. Without the callback, the shopper stays on the page with a success message.
+
+## Not yet verified
+
+- That the Checkout drop-in calls work outside the checkout page (spike B). The unit tests mock them.
+- What PayPal returns in the confirm event and the Charge (spike A). This decides how often the billing form appears.
+- Tax estimates for US states. The estimate sends the state the wallet gives as a region name. If Commerce's real total differs, the shopper approves again.
+- The mini-cart and the cart-page block on the same page (phase 3).
+
+## Tests
+
+```sh
+npx jest --rootDir <toolchain>/official-stripe-eds/blocks --watchman=false express-checkout-mini-cart
+```

@@ -47,13 +47,31 @@ The public entry point remains `stripe-express-checkout.js`. Checkout imports an
 the exported `decorate`, `renderStripePaymentMethod`, `handleStripePayment`, and
 `validateStripePayment` contracts are unchanged.
 
-- `stripe-express-checkout.js` coordinates configuration, wallet events,
-  confirmation, order placement, and the checkout slot.
+Express Checkout can run on more than one surface of a page, such as the checkout
+page, the cart page and the mini-cart. Each surface has a context
+(`createExpressCheckoutContext` in `context.js`) that holds its own state, its own
+wallet descriptors and its location settings. Modules that read state are
+factories (`createAddresses`, `createShipping`, `createOrderSummary`,
+`createStripeApi`, `createCheckoutView`); `useModule(ctx, factory)` creates each one
+once per surface. Functions that read no state are plain exports.
+
+- `stripe-express-checkout.js` creates the checkout-page surface and keeps the
+  checkout exports.
+- `core.js` (`createExpressCheckout`) coordinates one surface: configuration, wallet
+  events, confirmation, order placement, the host slot, and the Drop-in event
+  subscriptions, which start when the surface is created.
+- `context.js` creates a surface context and its module instances, and documents
+  the location settings a surface supplies.
+- `checkout-location.js` holds the checkout-page settings (`CHECKOUT_LOCATION`):
+  checkout form validation, the gate that keeps wallets shut until the checkout
+  forms are valid, and the fields the wallet sheet requests. It also creates the
+  checkout-page context with the exported checkout state.
 - `amazon-pay.js` owns Amazon eligibility, payment-method configuration, and
   compatibility with Amazon address fields and street-line fallbacks.
-- `wallets.js` defines individual payment-only wallets and the ordered wallet
-  descriptors. Each descriptor owns its container, Elements instance, mounted
-  element, and availability. Shared lifecycle code consumes these descriptors.
+- `wallets.js` defines individual payment-only wallets, and `createCheckoutWallets`
+  creates the checkout page's ordered wallet descriptors. Each descriptor owns its
+  container, Elements instance, mounted element, and availability. Shared lifecycle
+  code consumes these descriptors.
 - `addresses.js` reads Commerce addresses and converts wallet, Commerce, and
   Confirmation Token address shapes. Its wallet conversion delegates to the
   Amazon compatibility normalizer so field precedence stays consistent.
@@ -69,8 +87,9 @@ the exported `decorate`, `renderStripePaymentMethod`, `handleStripePayment`, and
   addresses so order placement reuses them instead of creating duplicates.
 - `checkout-view.js` controls inline alerts, wallet visibility, and the checkout
   blocking overlay.
-- `checkout-state.js` holds the single checkout surface's shared runtime state.
-  It has the same page lifetime as the previous module-level variables.
+- `checkout-state.js` creates the runtime state of a surface (`createCheckoutState`)
+  and exports the checkout-page surface's state as `state`, with the same page
+  lifetime as before.
 - `constants.js` groups protocol values, event names, DOM hooks, storage keys,
   customer messages, and diagnostics. Amazon-specific values stay in its adapter.
 
@@ -89,9 +108,12 @@ blocks/express-checkout/
   addresses.js
   amazon-pay.js
   checkout-addresses.js
+  checkout-location.js
   checkout-state.js
   checkout-view.js
   constants.js
+  context.js
+  core.js
   order-summary.js
   shipping.js
   stripe-api.js

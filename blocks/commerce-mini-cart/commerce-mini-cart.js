@@ -12,9 +12,16 @@ import { h } from '@dropins/tools/preact.js';
 
 import createModal from '../modal/modal.js';
 import createMiniPDP from '../../scripts/components/commerce-mini-pdp/commerce-mini-pdp.js';
+import { renderMiniCartExpressCheckout } from '../express-checkout-mini-cart/express-checkout-mini-cart.js';
+import { buildOrderDetailsUrl } from '../commerce-checkout/utils.js';
 
 // Initializers
 import '../../scripts/initializers/cart.js';
+// Stripe Express Checkout: cart and payment data (checkout), order placement (order)
+// and the billing address form (account)
+import '../../scripts/initializers/checkout.js';
+import '../../scripts/initializers/order.js';
+import '../../scripts/initializers/account.js';
 
 import { readBlockConfig } from '../../scripts/aem.js';
 import { fetchPlaceholders, rootLink, getProductLink } from '../../scripts/commerce.js';
@@ -31,6 +38,31 @@ function renderProductPlaceholder(ctx, item, anchorWrapper) {
     .toUpperCase();
   anchorWrapper.append(placeholder);
   ctx.append(anchorWrapper);
+}
+
+/**
+ * Show an order placed by Express Checkout as the checkout page does: from the order
+ * data placeOrder returned, without reading the order again, under the order's URL.
+ * Commerce refuses a guest the order lookup that the order details page would make
+ * for some orders, so navigating there could lose the confirmation.
+ * The success page loads before the page content is replaced: when it cannot load, the
+ * page stays intact and the Express Checkout block shows the order number instead.
+ * @param {Object} orderData Order returned by the order drop-in.
+ * @returns {Promise<void>}
+ */
+async function showExpressCheckoutOrder(orderData) {
+  const { preloadCheckoutSuccess, renderCheckoutSuccess } = await import(
+    '../commerce-checkout-success/commerce-checkout-success.js'
+  );
+  window.history.replaceState({}, '', buildOrderDetailsUrl(orderData));
+  document.querySelector('.minicart-panel')?.classList.remove('nav-tools-panel--show');
+  document.querySelector('.nav-cart-button')?.setAttribute('aria-expanded', 'false');
+  const main = document.querySelector('main');
+  if (!main) return;
+  const container = document.createElement('div');
+  main.replaceChildren(container);
+  preloadCheckoutSuccess();
+  await renderCheckoutSuccess(container, { orderData });
 }
 
 function getValidImageParams(imageProps = {}) {
@@ -189,6 +221,9 @@ export default async function decorate(block) {
     undo: undo === 'true',
 
     slots: {
+      PreCheckoutSection: (ctx) => renderMiniCartExpressCheckout(ctx, {
+        onOrderPlaced: showExpressCheckoutOrder,
+      }),
       Thumbnail: (ctx) => {
         const { item, defaultImageProps } = ctx;
         const anchorWrapper = document.createElement('a');

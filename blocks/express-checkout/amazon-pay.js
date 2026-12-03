@@ -105,11 +105,12 @@ function normalizeAmazonPayAddress(source) {
 /**
  * Create the Amazon descriptor, retaining shipping collection for physical carts.
  * This policy preserves the onInit callback workaround.
+ * @param {string} [containerId] DOM mount ID; another surface on the page needs its own.
  * @returns {import('./wallets.js').WalletDescriptor} Unmounted Amazon wallet.
  */
-export function createAmazonPayWallet() {
+export function createAmazonPayWallet(containerId = AMAZON_PAY.containerId) {
   return {
-    containerId: AMAZON_PAY.containerId,
+    containerId,
     containerClassName: AMAZON_PAY.containerId,
     collectsShipping: true,
     isEnabled: (virtualCart) => !virtualCart,

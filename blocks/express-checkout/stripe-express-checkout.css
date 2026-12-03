@@ -93,6 +93,25 @@
   display: none;
 }
 
+/* Billing form of a cart surface, shown when the wallet gave no billing address. */
+.stripe-express-checkout .stripe-express-checkout-billing {
+  margin-top: var(--spacing-medium);
+}
+
+/* Phone field of a cart surface, shown when the wallet gave no phone number. */
+.stripe-express-checkout .stripe-express-checkout-phone {
+  display: grid;
+  gap: var(--spacing-xsmall);
+  margin-top: var(--spacing-medium);
+}
+
+.stripe-express-checkout .stripe-express-checkout-phone input {
+  border: var(--shape-border-width-1) solid var(--color-neutral-600);
+  border-radius: var(--shape-border-radius-1);
+  font: var(--type-body-1-default-font);
+  padding: var(--spacing-small);
+}
+
 .stripe-express-checkout .stripe-express-checkout-separator {
   align-items: center;
   color: var(--color-neutral-700);

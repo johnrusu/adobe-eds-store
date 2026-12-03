@@ -12,80 +12,6 @@ import {
   HIDDEN_CLASS,
   LOADING_CLASS,
 } from './constants.js';
-import { state } from './checkout-state.js';
-import { primaryWallet, wallets } from './wallets.js';
-
-/**
- * Remove the current inline payment feedback.
- * @returns {void}
- */
-function clearPaymentStatus() {
-  state.statusAlert?.remove();
-  state.statusAlert = null;
-  state.statusContainer?.replaceChildren();
-}
-
-/**
- * Render accessible payment feedback using the storefront alert component.
- * @param {string} message Customer-facing payment feedback.
- * @param {string} [status] Payment feedback presentation key.
- * @returns {Promise<Object|null>}
- */
-async function setPaymentStatus(message, status = STATUS.INFO) {
-  if (!state.statusContainer) return null;
-  const config = PAYMENT_STATUS[status] || PAYMENT_STATUS.info;
-  clearPaymentStatus();
-  try {
-    state.statusAlert = await UI.render(InLineAlert, {
-      heading: config.heading,
-      description: message,
-      ...(config.type
-        ? {
-          type: config.type,
-        }
-        : {}),
-      variant: ALERT_VARIANT_PRIMARY,
-      icon: h(Icon, {
-        source: config.icon,
-      }),
-      [ARIA.LIVE]: status === STATUS.ERROR ? ARIA.LIVE_ASSERTIVE : ARIA.LIVE_POLITE,
-      [ARIA.ROLE]: status === STATUS.ERROR ? ARIA.ROLE_ALERT : ARIA.ROLE_STATUS,
-    })(state.statusContainer);
-  } catch (error) {
-    console.warn(DIAGNOSTICS.STATUS_RENDER_FAILED, error);
-  }
-  return state.statusAlert;
-}
-
-/**
- * Find the checkout surface covered while a wallet attempt is active.
- * @returns {Element}
- */
-function getBlockingTarget() {
-  return (
-    primaryWallet.container?.closest?.(CHECKOUT_SELECTOR)
-    || primaryWallet.container?.closest?.(FORM_SELECTOR)
-    || document.body
-  );
-}
-
-/**
- * Toggle the checkout overlay and its accessible busy state.
- * @param {boolean} blocked Whether to block checkout interaction.
- * @returns {void}
- */
-function setCheckoutBlocked(blocked) {
-  const target = getBlockingTarget();
-  if (!target) {
-    return;
-  }
-  target.classList.toggle(BLOCKED_CLASS, blocked);
-  if (blocked) {
-    target.setAttribute(ARIA.BUSY, ARIA.TRUE);
-  } else {
-    target.removeAttribute(ARIA.BUSY);
-  }
-}
 
 /**
  * Toggle a wallet container and remove its initial loading state.
@@ -103,33 +29,114 @@ function setWalletContainerVisible(container, visible) {
 }
 
 /**
- * Render availability for each wallet and the surrounding Express section.
- * @returns {void}
+ * Create the status, overlay and wallet-visibility functions of one Express Checkout surface.
+ * @param {import('./context.js').ExpressCheckoutContext} ctx Surface context.
+ * @returns {Object} Functions bound to the surface.
  */
-function syncWalletVisibility() {
-  wallets.forEach((wallet) => setWalletContainerVisible(wallet.container, wallet.available));
-  if (state.blockContainer) {
-    state.blockContainer.hidden = !wallets.some((wallet) => wallet.available);
+export function createCheckoutView(ctx) {
+  const { state, wallets, primaryWallet } = ctx;
+
+  /**
+   * Remove the current inline payment feedback.
+   * @returns {void}
+   */
+  function clearPaymentStatus() {
+    state.statusAlert?.remove();
+    state.statusAlert = null;
+    state.statusContainer?.replaceChildren();
   }
-}
 
-/**
- * Hide wallet containers and optionally the whole Express section.
- * @param {boolean} [hideBlock] Whether to hide the surrounding Express section.
- * @returns {void}
- */
-function hideExpressCheckout(hideBlock = true) {
-  wallets.forEach((wallet) => {
-    wallet.available = false;
-    setWalletContainerVisible(wallet.container, false);
-  });
-  if (state.blockContainer) state.blockContainer.hidden = hideBlock;
-}
+  /**
+   * Render accessible payment feedback using the storefront alert component.
+   * @param {string} message Customer-facing payment feedback.
+   * @param {string} [status] Payment feedback presentation key.
+   * @returns {Promise<Object|null>}
+   */
+  async function setPaymentStatus(message, status = STATUS.INFO) {
+    if (!state.statusContainer) return null;
+    const config = PAYMENT_STATUS[status] || PAYMENT_STATUS.info;
+    clearPaymentStatus();
+    try {
+      state.statusAlert = await UI.render(InLineAlert, {
+        heading: config.heading,
+        description: message,
+        ...(config.type
+          ? {
+            type: config.type,
+          }
+          : {}),
+        variant: ALERT_VARIANT_PRIMARY,
+        icon: h(Icon, {
+          source: config.icon,
+        }),
+        [ARIA.LIVE]: status === STATUS.ERROR ? ARIA.LIVE_ASSERTIVE : ARIA.LIVE_POLITE,
+        [ARIA.ROLE]: status === STATUS.ERROR ? ARIA.ROLE_ALERT : ARIA.ROLE_STATUS,
+      })(state.statusContainer);
+    } catch (error) {
+      console.warn(DIAGNOSTICS.STATUS_RENDER_FAILED, error);
+    }
+    return state.statusAlert;
+  }
 
-export {
-  setCheckoutBlocked,
-  setPaymentStatus,
-  clearPaymentStatus,
-  syncWalletVisibility,
-  hideExpressCheckout,
-};
+  /**
+   * Find the checkout surface covered while a wallet attempt is active.
+   * @returns {Element}
+   */
+  function getBlockingTarget() {
+    return (
+      primaryWallet.container?.closest?.(CHECKOUT_SELECTOR)
+      || primaryWallet.container?.closest?.(FORM_SELECTOR)
+      || document.body
+    );
+  }
+
+  /**
+   * Toggle the checkout overlay and its accessible busy state.
+   * @param {boolean} blocked Whether to block checkout interaction.
+   * @returns {void}
+   */
+  function setCheckoutBlocked(blocked) {
+    const target = getBlockingTarget();
+    if (!target) {
+      return;
+    }
+    target.classList.toggle(BLOCKED_CLASS, blocked);
+    if (blocked) {
+      target.setAttribute(ARIA.BUSY, ARIA.TRUE);
+    } else {
+      target.removeAttribute(ARIA.BUSY);
+    }
+  }
+
+  /**
+   * Render availability for each wallet and the surrounding Express section.
+   * @returns {void}
+   */
+  function syncWalletVisibility() {
+    wallets.forEach((wallet) => setWalletContainerVisible(wallet.container, wallet.available));
+    if (state.blockContainer) {
+      state.blockContainer.hidden = !wallets.some((wallet) => wallet.available);
+    }
+  }
+
+  /**
+   * Hide wallet containers and optionally the whole Express section.
+   * @param {boolean} [hideBlock] Whether to hide the surrounding Express section.
+   * @returns {void}
+   */
+  function hideExpressCheckout(hideBlock = true) {
+    wallets.forEach((wallet) => {
+      wallet.available = false;
+      setWalletContainerVisible(wallet.container, false);
+    });
+    if (state.blockContainer) state.blockContainer.hidden = hideBlock;
+  }
+
+  return {
+    setCheckoutBlocked,
+    setPaymentStatus,
+    clearPaymentStatus,
+    syncWalletVisibility,
+    hideExpressCheckout,
+  };
+}

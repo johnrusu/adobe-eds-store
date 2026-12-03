@@ -1,6 +1,6 @@
 import * as cartApi from '@dropins/storefront-cart/api.js';
-import { state } from './checkout-state.js';
-import { getSelectedShippingMethod, isVirtualCart } from './addresses.js';
+import { useModule } from './context.js';
+import { createAddresses } from './addresses.js';
 import { toStripeMinorUnits } from '../stripe-shared/stripe-helpers.js';
 import {
   CART_PRICE_KEYS,
@@ -150,37 +150,50 @@ function buildOrderSummary(cart, method, settings, virtualCart = false) {
 }
 
 /**
- * Load settings before mounting, keeping network requests out of wallet clicks.
- * A settings failure leaves the Grand Total fallback available.
- * @returns {Promise<void>}
+ * Create the wallet order-summary functions of one Express Checkout surface.
+ * @param {import('./context.js').ExpressCheckoutContext} ctx Surface context.
+ * @returns {Object} Functions bound to the surface.
  */
-async function loadOrderSummarySettings() {
-  try {
-    const config = await cartApi.getStoreConfig();
-    state.summaryDisplaySettings = config?.shoppingCartDisplaySetting || null;
-  } catch (error) {
-    state.summaryDisplaySettings = null;
-    console.warn(DIAGNOSTICS.SUMMARY_SETTINGS_FAILED, error);
-  }
-}
+export function createOrderSummary(ctx) {
+  const { state } = ctx;
+  const { getSelectedShippingMethod, isVirtualCart } = useModule(ctx, createAddresses);
 
-/**
- * Get the current Magento breakdown or its authoritative Grand Total fallback.
- * Wallet shipping estimates must never supply the fallback amount.
- * @returns {Array<{name: string, amount: number}>} Rows matching Magento's total.
- */
-function getWalletLineItems() {
-  return buildOrderSummary(
-    state.cartData,
-    getSelectedShippingMethod(),
-    state.summaryDisplaySettings,
-    isVirtualCart(),
-  );
+  /**
+   * Load settings before mounting, keeping network requests out of wallet clicks.
+   * A settings failure leaves the Grand Total fallback available.
+   * @returns {Promise<void>}
+   */
+  async function loadOrderSummarySettings() {
+    try {
+      const config = await cartApi.getStoreConfig();
+      state.summaryDisplaySettings = config?.shoppingCartDisplaySetting || null;
+    } catch (error) {
+      state.summaryDisplaySettings = null;
+      console.warn(DIAGNOSTICS.SUMMARY_SETTINGS_FAILED, error);
+    }
+  }
+
+  /**
+   * Get the current Magento breakdown or its authoritative Grand Total fallback.
+   * Wallet shipping estimates must never supply the fallback amount.
+   * @returns {Array<{name: string, amount: number}>} Rows matching Magento's total.
+   */
+  function getWalletLineItems() {
+    return buildOrderSummary(
+      state.cartData,
+      getSelectedShippingMethod(),
+      state.summaryDisplaySettings,
+      isVirtualCart(),
+    );
+  }
+
+  return {
+    getWalletLineItems,
+    loadOrderSummarySettings,
+  };
 }
 
 export {
   buildOrderSummary,
-  getWalletLineItems,
-  loadOrderSummarySettings,
   readAmount,
 };
