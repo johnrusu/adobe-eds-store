@@ -99,6 +99,15 @@ export const BUSY_MESSAGE_CLASS = 'stripe-express-checkout-busy-message';
 /** Added to the status container while it shows the payment progress. */
 export const STATUS_PROCESSING_CLASS = 'stripe-express-checkout-status-processing';
 
+/** Added to the status container once payment has completed successfully. */
+export const STATUS_SUCCESS_CLASS = 'stripe-express-checkout-status-success';
+
+/** Inline spinner rendered beside the processing status heading. */
+export const STATUS_SPINNER_CLASS = 'stripe-express-checkout-status-spinner';
+
+/** Inline checkmark badge rendered beside the completed status heading. */
+export const STATUS_CHECK_CLASS = 'stripe-express-checkout-status-check';
+
 export const SEPARATOR_CLASS = 'stripe-express-checkout-separator';
 
 export const WALLETS_CLASS = 'stripe-express-checkout-wallets';

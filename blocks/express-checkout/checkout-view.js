@@ -11,6 +11,9 @@ import {
   MINI_CART_PANEL_SELECTOR,
   BLOCKED_CLASS,
   STATUS_PROCESSING_CLASS,
+  STATUS_SUCCESS_CLASS,
+  STATUS_SPINNER_CLASS,
+  STATUS_CHECK_CLASS,
   BUSY_OVERLAY_CLASS,
   BUSY_CARD_CLASS,
   BUSY_SPINNER_CLASS,
@@ -37,6 +40,31 @@ function setWalletContainerVisible(container, visible) {
 }
 
 /**
+ * Build the alert icon node for a payment status: an animated spinner while processing,
+ * a checkmark badge when completed, or the configured drop-in icon for other states.
+ * @param {string} status Payment feedback status key.
+ * @param {{ icon: string }} config Status presentation configuration.
+ * @returns {Object} Preact VNode for the InLineAlert icon slot.
+ */
+function createStatusIcon(status, config) {
+  if (status === STATUS.INFO) {
+    return h('span', {
+      className: STATUS_SPINNER_CLASS,
+      [ARIA.HIDDEN]: ARIA.TRUE,
+    });
+  }
+  if (status === STATUS.SUCCESS) {
+    return h('span', {
+      className: STATUS_CHECK_CLASS,
+      [ARIA.HIDDEN]: ARIA.TRUE,
+    });
+  }
+  return h(Icon, {
+    source: config.icon,
+  });
+}
+
+/**
  * Create the status, overlay and wallet-visibility functions of one Express Checkout surface.
  * @param {import('./context.js').ExpressCheckoutContext} ctx Surface context.
  * @returns {Object} Functions bound to the surface.
@@ -57,7 +85,7 @@ export function createCheckoutView(ctx) {
   function clearPaymentStatus() {
     state.statusAlert?.remove();
     state.statusAlert = null;
-    state.statusContainer?.classList.remove(STATUS_PROCESSING_CLASS);
+    state.statusContainer?.classList.remove(STATUS_PROCESSING_CLASS, STATUS_SUCCESS_CLASS);
     state.statusContainer?.replaceChildren();
   }
 
@@ -75,6 +103,7 @@ export function createCheckoutView(ctx) {
       setBusyMessage(message);
     }
     state.statusContainer.classList.toggle(STATUS_PROCESSING_CLASS, status === STATUS.INFO);
+    state.statusContainer.classList.toggle(STATUS_SUCCESS_CLASS, status === STATUS.SUCCESS);
     try {
       state.statusAlert = await UI.render(InLineAlert, {
         heading: config.heading,
@@ -85,9 +114,7 @@ export function createCheckoutView(ctx) {
           }
           : {}),
         variant: ALERT_VARIANT_PRIMARY,
-        icon: h(Icon, {
-          source: config.icon,
-        }),
+        icon: createStatusIcon(status, config),
         [ARIA.LIVE]: status === STATUS.ERROR ? ARIA.LIVE_ASSERTIVE : ARIA.LIVE_POLITE,
         [ARIA.ROLE]: status === STATUS.ERROR ? ARIA.ROLE_ALERT : ARIA.ROLE_STATUS,
       })(state.statusContainer);

@@ -225,11 +225,11 @@ body.stripe-express-checkout-blocked:has(.commerce-cart .cart__express-checkout 
 }
 
 /*
- * Payment progress in the mini cart and the cart page: a tinted panel with the spinner
- * in place of the info icon, beside the heading.
+ * Payment progress and completion across all Express Checkout surfaces (checkout page,
+ * cart page, mini-cart): a tinted panel with an inline spinner beside "Payment processing"
+ * and a checkmark badge beside "Payment successful" at the same 20x20 size (zero CLS).
  */
-.commerce-mini-cart .stripe-express-checkout-status-processing .dropin-in-line-alert,
-.cart__express-checkout .stripe-express-checkout-status-processing .dropin-in-line-alert {
+.stripe-express-checkout .stripe-express-checkout-status-processing .dropin-in-line-alert {
   background: color-mix(in srgb, var(--color-brand-500) 8%, var(--color-neutral-50));
   border: var(--shape-border-width-1) solid color-mix(in srgb, var(--color-brand-500) 35%, transparent);
   border-radius: var(--shape-border-radius-2);
@@ -237,25 +237,54 @@ body.stripe-express-checkout-blocked:has(.commerce-cart .cart__express-checkout 
   padding: var(--spacing-small) var(--spacing-medium);
 }
 
-.commerce-mini-cart .stripe-express-checkout-status-processing .dropin-in-line-alert__icon > *,
-.cart__express-checkout .stripe-express-checkout-status-processing .dropin-in-line-alert__icon > * {
-  display: none;
+.stripe-express-checkout .stripe-express-checkout-status-success .dropin-in-line-alert {
+  background: var(--color-positive-200);
+  border: var(--shape-border-width-1) solid var(--color-positive-500);
+  border-radius: var(--shape-border-radius-2);
+  color: var(--color-neutral-800);
+  padding: var(--spacing-small) var(--spacing-medium);
 }
 
-.commerce-mini-cart .stripe-express-checkout-status-processing .dropin-in-line-alert__icon::before,
-.cart__express-checkout .stripe-express-checkout-status-processing .dropin-in-line-alert__icon::before {
+.stripe-express-checkout .stripe-express-checkout-status-spinner {
   animation: stripe-express-checkout-spin-inline 0.8s linear infinite;
   border: 3px solid color-mix(in srgb, var(--color-brand-500) 25%, transparent);
   border-radius: 50%;
   border-top-color: var(--color-brand-500);
   box-sizing: border-box;
-  content: "";
-  display: block;
+  display: inline-block;
+  flex-shrink: 0;
   height: 20px;
   width: 20px;
 }
 
+.stripe-express-checkout .stripe-express-checkout-status-check {
+  background: var(--color-positive-800);
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: inline-block;
+  flex-shrink: 0;
+  height: 20px;
+  position: relative;
+  width: 20px;
+}
+
+.stripe-express-checkout .stripe-express-checkout-status-check::after {
+  border-bottom: 2px solid var(--color-neutral-50);
+  border-right: 2px solid var(--color-neutral-50);
+  box-sizing: border-box;
+  content: "";
+  height: 10px;
+  left: 7px;
+  position: absolute;
+  top: 4px;
+  transform: rotate(45deg);
+  width: 6px;
+}
+
 .stripe-express-checkout .stripe-express-checkout-status .dropin-in-line-alert__title-container {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-xsmall);
   width: 100%;
 }
 
@@ -266,8 +295,7 @@ body.stripe-express-checkout-blocked:has(.commerce-cart .cart__express-checkout 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .commerce-mini-cart .stripe-express-checkout-status-processing .dropin-in-line-alert__icon::before,
-  .cart__express-checkout .stripe-express-checkout-status-processing .dropin-in-line-alert__icon::before {
+  .stripe-express-checkout .stripe-express-checkout-status-spinner {
     animation-duration: 2s;
   }
 }
