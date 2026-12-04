@@ -350,6 +350,10 @@ body.stripe-express-checkout-blocked:has(.commerce-cart .cart__express-checkout 
   width: 36px;
 }
 
+.stripe-express-checkout-busy.stripe-express-checkout-status-success .stripe-express-checkout-busy-card {
+  border-color: var(--color-positive-500);
+}
+
 .stripe-express-checkout-busy.stripe-express-checkout-status-success .stripe-express-checkout-busy-spinner {
   animation: none;
   background: var(--color-positive-800);

@@ -11,6 +11,7 @@ import {
   DIAGNOSTICS,
   STRIPE,
   MESSAGES,
+  ORDER_PLACED_PAUSE_MS,
   SUPPORTED_PAYMENT_STATUSES,
   EVENTS,
   HIDDEN_CLASS,
@@ -47,6 +48,20 @@ import {
 } from './confirmation-lock.js';
 
 loadCSS(STYLESHEET_URL);
+
+/**
+ * Pause briefly so the shopper sees the completed payment checkmark before navigation.
+ * @param {number} delayMs Delay duration in milliseconds.
+ * @returns {Promise<void>}
+ */
+function waitForConfirmationDisplay(delayMs) {
+  if (!delayMs || delayMs <= 0) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    setTimeout(resolve, delayMs);
+  });
+}
 
 /**
  * Report a failure to Stripe when the wallet event supports it.
@@ -472,6 +487,7 @@ export function createExpressCheckout(surface) {
       }
       state.confirmedCartId = cartId;
       await setPaymentStatus(MESSAGES.ORDER_PLACED, STATUS.SUCCESS);
+      await waitForConfirmationDisplay(ORDER_PLACED_PAUSE_MS);
       await showPlacedOrder(order);
       return true;
     } catch (error) {

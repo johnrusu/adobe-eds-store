@@ -497,7 +497,10 @@ function loadStripeExpressCheckoutBlock({
     fetch,
     AbortController,
     requestAnimationFrame: (callback) => callback(),
-    setTimeout: jest.fn(),
+    setTimeout: jest.fn((callback) => {
+      callback();
+      return 0;
+    }),
     URLSearchParams,
     Stripe: jest.fn(() => stripeInstance),
     window: {

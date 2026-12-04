@@ -36,6 +36,9 @@ export const SUPPORTED_PAYMENT_STATUSES = new Set([
 /** Request values the block sends to Commerce. */
 export const CACHE_NO_CACHE = 'no-cache';
 
+/** Brief pause (ms) showing the completed payment check before displaying the placed order. */
+export const ORDER_PLACED_PAUSE_MS = 1200;
+
 /** Presentation values of the checkout markup. */
 export const ALERT_VARIANT_PRIMARY = 'primary';
 export const BUTTON_TYPE = 'button';
