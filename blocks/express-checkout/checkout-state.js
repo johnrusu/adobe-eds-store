@@ -30,6 +30,8 @@ export function createCheckoutState() {
     elements: null,
     /** @type {Object|null} Public initialization response from App Builder. */
     initParams: null,
+    /** @type {boolean} The merchant switched Express Checkout off for this surface. */
+    locationDisabled: false,
     /** @type {Object|null} Action URLs supplied by the Commerce payment method. */
     runtimeConfig: null,
     /** @type {Object|null} Commerce tax-display settings used for wallet line items. */

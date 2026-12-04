@@ -263,9 +263,19 @@ The block expects `backend_integration_url` to contain:
         "setup_future_usage": "off_session"
       }
     }
+  },
+  "expressCheckout": {
+    "locations": ["checkout", "cart", "mini-cart"]
   }
 }
 ```
+
+`expressCheckout.locations` lists the surfaces where the merchant shows Express
+Checkout: the app's "Express Checkout locations" setting, all three by default.
+A surface whose name (`EXPRESS_CHECKOUT_SURFACE` in `constants.js`) is not in the
+list stays hidden and does nothing more after this response. A response without
+`expressCheckout`, from an App Builder version before that setting, shows every
+surface.
 
 `captureMethod` is `"manual"` when the merchant selects authorize-only capture.
 The block passes it as the top-level `captureMethod` of `stripe.elements()`;

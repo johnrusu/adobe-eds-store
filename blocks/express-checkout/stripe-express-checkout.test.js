@@ -623,6 +623,29 @@ describe('stripe-express-checkout EDS block', () => {
     console.warn.mockRestore();
   });
 
+  test('stays hidden when the checkout page is not an Express Checkout location', async () => {
+    const block = loadStripeExpressCheckoutBlock({
+      initParams: initParamsPayload({ expressCheckout: { locations: ['cart', 'mini-cart'] } }),
+    });
+
+    block.exports.renderStripePaymentMethod({
+      replaceHTML: jest.fn((content) => block.checkoutRoot.appendChild(content)),
+    });
+    await flushPromises();
+    await block.events.emit('cart/initialized', cartPayload());
+    await block.events.emit('checkout/initialized', checkoutPayload());
+    for (let attempt = 0; attempt < 15; attempt += 1) {
+      await flushPromises();
+    }
+
+    expect(block.fetch).toHaveBeenCalledWith(
+      'https://commerce-config.example/init-params',
+      expect.anything(),
+    );
+    expect(block.stripeInstance.elements).not.toHaveBeenCalled();
+    expect(block.document.querySelector('.stripe-express-checkout').hidden).toBe(true);
+  });
+
   test('mounts deferred ECE from init-params and ignores an untrusted App Builder override', async () => {
     const block = loadStripeExpressCheckoutBlock({
       search: '?stripeAppBuilderBaseUrl=https://untrusted.example/api/v1/web/stripe/',

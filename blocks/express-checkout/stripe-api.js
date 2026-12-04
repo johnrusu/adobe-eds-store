@@ -37,6 +37,22 @@ async function fetchInitParams(endpoint) {
  * @param {import('./context.js').ExpressCheckoutContext} ctx Surface context.
  * @returns {Object} Functions bound to the surface.
  */
+/**
+ * Whether the merchant shows Express Checkout on this surface. init-params sends the
+ * enabled locations (the app's "Express Checkout locations" setting); a response
+ * without them, from an App Builder version before that setting, enables every surface.
+ * @param {Object|null} initParams init-params response.
+ * @param {string} [surfaceName] Surface name, an EXPRESS_CHECKOUT_SURFACE value.
+ * @returns {boolean}
+ */
+function isExpressCheckoutLocationEnabled(initParams, surfaceName) {
+  const locations = initParams?.expressCheckout?.locations;
+  if (!Array.isArray(locations) || !surfaceName) {
+    return true;
+  }
+  return locations.includes(surfaceName);
+}
+
 export function createStripeApi(ctx) {
   const { state } = ctx;
   const { getCommerceCustomerName } = useModule(ctx, createAddresses);
@@ -144,4 +160,5 @@ export function createStripeApi(ctx) {
 
 export {
   fetchInitParams,
+  isExpressCheckoutLocationEnabled,
 };

@@ -91,6 +91,38 @@ describe('express-checkout-mini-cart EDS block', () => {
     expect(miniCart.wallets).toHaveLength(0);
   });
 
+  test('stays hidden and idle when the mini-cart is not an Express Checkout location', async () => {
+    const miniCart = loadMiniCart({
+      initParams: {
+        publishableKey: 'pk_test_1',
+        options: {},
+        expressCheckout: { locations: ['checkout', 'cart'] },
+      },
+    });
+    await renderAndMount(miniCart);
+    await miniCart.events.emit('cart/updated', cartModel(55));
+    await settle();
+
+    expect(miniCart.wallets).toHaveLength(0);
+    const initParamsCalls = miniCart.fetch.mock.calls
+      .filter(([url]) => url.endsWith('/init-params'));
+    expect(initParamsCalls).toHaveLength(1);
+    expect(miniCart.mocks.checkoutApi.setShippingAddress).not.toHaveBeenCalled();
+  });
+
+  test('mounts when the mini-cart is an Express Checkout location', async () => {
+    const miniCart = loadMiniCart({
+      initParams: {
+        publishableKey: 'pk_test_1',
+        options: {},
+        expressCheckout: { locations: ['mini-cart'] },
+      },
+    });
+    await renderAndMount(miniCart);
+
+    expect(miniCart.wallets).toHaveLength(6);
+  });
+
   test('opens the sheet without rates, then shows Commerce totals for the wallet address', async () => {
     const miniCart = loadMiniCart();
     await renderAndMount(miniCart);

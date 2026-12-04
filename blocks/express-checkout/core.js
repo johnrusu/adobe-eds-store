@@ -36,7 +36,11 @@ import {
 } from './addresses.js';
 import { createShipping } from './shipping.js';
 import { createWalletShipping } from './wallet-shipping.js';
-import { createStripeApi, fetchInitParams } from './stripe-api.js';
+import {
+  createStripeApi,
+  fetchInitParams,
+  isExpressCheckoutLocationEnabled,
+} from './stripe-api.js';
 import { destroyStripeElement, loadStripeJs } from '../stripe-shared/stripe-helpers.js';
 import { createOrderSummary } from './order-summary.js';
 import { createCheckoutView } from './checkout-view.js';
@@ -633,6 +637,7 @@ export function createExpressCheckout(surface) {
   async function mountExpressCheckout() {
     if (
       state.mountInProgress
+      || state.locationDisabled
       || primaryWallet.element
       || !primaryWallet.container
       || !state.checkoutData
@@ -659,6 +664,12 @@ export function createExpressCheckout(surface) {
         fetchInitParams(state.runtimeConfig.getInitParamsUrl),
         loadOrderSummarySettings(),
       ]);
+      // Switched off for this surface in the app configuration: stay hidden and idle.
+      if (!isExpressCheckoutLocationEnabled(state.initParams, location.surface)) {
+        state.locationDisabled = true;
+        hideExpressCheckout();
+        return;
+      }
       state.stripe = createStripe(state.initParams.publishableKey, state.initParams.options);
       if (state.initParams.appInfo) {
         state.stripe.registerAppInfo(state.initParams.appInfo);
@@ -702,7 +713,12 @@ export function createExpressCheckout(surface) {
    * @returns {Promise<void>}
    */
   async function synchronizeMountedElement() {
-    if (!primaryWallet.container || state.modalOpen || state.confirmationInProgress) {
+    if (
+      !primaryWallet.container
+      || state.locationDisabled
+      || state.modalOpen
+      || state.confirmationInProgress
+    ) {
       return;
     }
     // Another surface is writing to the shared cart. Wait for it: the release below

@@ -240,7 +240,11 @@ function sheetAddress() {
   };
 }
 
-function loadSurfaces({ checkoutPage = false, entries = { main: MINI_CART_ENTRY } } = {}) {
+function loadSurfaces({
+  checkoutPage = false,
+  entries = { main: MINI_CART_ENTRY },
+  initParams = { publishableKey: 'pk_test_1', options: {} },
+} = {}) {
   const handlers = new Map();
   const lastPayloads = new Map();
   const events = {
@@ -292,7 +296,7 @@ function loadSurfaces({ checkoutPage = false, entries = { main: MINI_CART_ENTRY 
 
   const fetch = jest.fn(async (url) => {
     if (url.endsWith('/init-params')) {
-      return { ok: true, json: async () => ({ publishableKey: 'pk_test_1', options: {} }) };
+      return { ok: true, json: async () => initParams };
     }
     if (url.endsWith('/payment-intent')) {
       return { ok: true, json: async () => ({ client_secret: 'pi_1_secret' }) };
