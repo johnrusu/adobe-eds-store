@@ -240,21 +240,29 @@ Per-method `setup_future_usage` is omitted when saved payment methods are
 disabled. These options, including US bank-account verification, must match
 the PaymentIntent created by the backend.
 
-The `payment-intent` request adds `confirmationTokenId` while retaining the
-existing cart context:
+The `payment-intent` request adds `confirmationTokenId` and
+`expressCheckoutSurface` while retaining the existing cart context:
 
 ```json
 {
   "cartId": "masked-cart-id",
   "cartFullName": "Ada Lovelace",
   "confirmationTokenId": "ctoken_...",
-  "storeCode": "default"
+  "storeCode": "default",
+  "expressCheckoutSurface": "checkout"
 }
 ```
 
-The current action may ignore `confirmationTokenId` because confirmation occurs
-in Stripe.js. Keeping it in the request allows future server-side validation of
-the Confirmation Token without another endpoint.
+The action treats a request with `confirmationTokenId` as an Express Checkout
+request and applies the Express Checkout saving rules to its PaymentIntent. The
+Confirmation Token itself is confirmed in Stripe.js.
+
+`expressCheckoutSurface` names the surface that sent the request: `checkout`,
+`cart` or `mini-cart` (`EXPRESS_CHECKOUT_SURFACE` in `constants.js`, set by each
+surface's location). The action saves it in the PaymentIntent metadata as
+`express_checkout_surface`, so the Stripe Dashboard shows where a payment was
+made. The action ignores any other value, and the field on a request without
+`confirmationTokenId`.
 
 PaymentIntent requests from authenticated storefronts forward the
 `auth_dropin_user_token` cookie as a Bearer token. They also forward the active

@@ -96,6 +96,7 @@ export function createStripeApi(ctx) {
         cartFullName: getCommerceCustomerName(),
         confirmationTokenId,
         storeCode: selectedStore,
+        ...(ctx.location.surface && { expressCheckoutSurface: ctx.location.surface }),
       }),
     });
     const data = await response.json().catch(() => null);

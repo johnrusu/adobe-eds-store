@@ -118,6 +118,14 @@ export const MINI_CART_ID_PREFIX = `${BLOCK_CLASS}-mini-cart-`;
 // both surfaces can be on one page
 export const CART_PAGE_ID_PREFIX = `${BLOCK_CLASS}-cart-`;
 
+// Surface names each surface sends to the payment-intent action, which saves them in the
+// PaymentIntent metadata (express_checkout_surface) so a payment shows where it was made
+export const EXPRESS_CHECKOUT_SURFACE = Object.freeze({
+  CHECKOUT: 'checkout',
+  CART: 'cart',
+  MINI_CART: 'mini-cart',
+});
+
 // Fields a cart surface requests from every wallet. PayPal is not asked for the phone:
 // it shows its button only when it can provide one, which it normally cannot.
 export const CART_REQUESTED_FIELDS = Object.freeze({

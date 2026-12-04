@@ -25,6 +25,8 @@ import { createCheckoutState } from './checkout-state.js';
  *   to the cart addresses when the wallet gives none.
  * @property {Object<string, string>} [messages] Customer-facing texts that replace the
  *   default MESSAGES entries of the same keys on this surface.
+ * @property {string} [surface] Surface name (an EXPRESS_CHECKOUT_SURFACE value) sent with
+ *   the PaymentIntent request.
  */
 
 /**

@@ -60,10 +60,12 @@ async function getMissingPhoneError(ctx, event) {
  * @param {Object} options Surface options.
  * @param {string} options.idPrefix DOM ID prefix of the surface's wallet containers.
  * @param {CartSurfaceSettings} options.settings Host settings, read when used.
+ * @param {string} options.surface Surface name, an EXPRESS_CHECKOUT_SURFACE value.
  * @returns {import('./context.js').ExpressCheckoutLocation}
  */
-export function createCartLocation({ idPrefix, settings }) {
+export function createCartLocation({ idPrefix, settings, surface }) {
   return Object.freeze({
+    surface,
     walletOwnsAddresses: true,
     messages: CART_MESSAGES,
     createWallets: (ctx) => createCartWallets(ctx, idPrefix),

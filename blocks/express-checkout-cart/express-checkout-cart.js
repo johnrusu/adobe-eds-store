@@ -1,8 +1,8 @@
 import { createCartSurfaceBlock } from '../express-checkout/cart-block.js';
-import { CART_PAGE_ID_PREFIX } from '../express-checkout/constants.js';
+import { CART_PAGE_ID_PREFIX, EXPRESS_CHECKOUT_SURFACE } from '../express-checkout/constants.js';
 
 /** Cart-page Express Checkout; it subscribes to the Drop-in events on import. */
-const cartPage = createCartSurfaceBlock(CART_PAGE_ID_PREFIX);
+const cartPage = createCartSurfaceBlock(CART_PAGE_ID_PREFIX, EXPRESS_CHECKOUT_SURFACE.CART);
 
 /**
  * Render Express Checkout into a host element of the cart page.

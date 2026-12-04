@@ -1,8 +1,14 @@
 import { createCartSurfaceBlock } from '../express-checkout/cart-block.js';
-import { MINI_CART_ID_PREFIX } from '../express-checkout/constants.js';
+import {
+  EXPRESS_CHECKOUT_SURFACE,
+  MINI_CART_ID_PREFIX,
+} from '../express-checkout/constants.js';
 
 /** Mini-cart Express Checkout; it subscribes to the Drop-in events on import. */
-const miniCart = createCartSurfaceBlock(MINI_CART_ID_PREFIX);
+const miniCart = createCartSurfaceBlock(
+  MINI_CART_ID_PREFIX,
+  EXPRESS_CHECKOUT_SURFACE.MINI_CART,
+);
 
 /**
  * Render Express Checkout into the MiniCart PreCheckoutSection slot.

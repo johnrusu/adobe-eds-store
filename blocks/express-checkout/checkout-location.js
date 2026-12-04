@@ -1,4 +1,4 @@
-import { MESSAGES } from './constants.js';
+import { EXPRESS_CHECKOUT_SURFACE, MESSAGES } from './constants.js';
 import { state } from './checkout-state.js';
 import { createExpressCheckoutContext, useModule } from './context.js';
 import { createAddresses } from './addresses.js';
@@ -54,6 +54,7 @@ function getSharedExpressCheckoutFields(ctx) {
  * @type {import('./context.js').ExpressCheckoutLocation}
  */
 const CHECKOUT_LOCATION = Object.freeze({
+  surface: EXPRESS_CHECKOUT_SURFACE.CHECKOUT,
   createWallets: createCheckoutWallets,
   getRequestedFields: getSharedExpressCheckoutFields,
   getValidationError: getCheckoutValidationError,

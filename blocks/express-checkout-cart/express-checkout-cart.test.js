@@ -13,6 +13,7 @@ const {
   sheetAddress,
   loadSurfaces,
   sheetEvent,
+  paymentIntentRequestBodies,
 } = require('../express-checkout/testing/surface-harness.js');
 
 const CART_PREFIX = 'stripe-express-checkout-cart-';
@@ -131,6 +132,19 @@ describe('express-checkout-cart EDS block', () => {
     expect(page.mocks.orderApi.placeOrder).toHaveBeenCalledWith('cart_1');
     expect(page.mocks.onOrderPlaced).toHaveBeenCalledWith(PLACED_ORDER);
     expect(event.paymentFailed).not.toHaveBeenCalled();
+  });
+
+  test('names the cart surface in the PaymentIntent request', async () => {
+    const page = await mountCartPage();
+    const wallet = page.walletIn(CART_PREFIX, 'paypal');
+    await openSheet(wallet);
+
+    await wallet.element.handlers.confirm(sheetEvent(confirmPayload()));
+    await settle();
+
+    expect(paymentIntentRequestBodies(page.fetch)).toEqual([
+      expect.objectContaining({ expressCheckoutSurface: 'cart' }),
+    ]);
   });
 });
 

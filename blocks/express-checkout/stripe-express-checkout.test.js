@@ -1043,6 +1043,7 @@ describe('stripe-express-checkout EDS block', () => {
           cartFullName: 'Ada Lovelace',
           confirmationTokenId: 'ctoken_123',
           storeCode: 'de_store',
+          expressCheckoutSurface: 'checkout',
         }),
       }),
     );
@@ -1274,6 +1275,7 @@ describe('stripe-express-checkout EDS block', () => {
           cartFullName: 'Ada Lovelace',
           confirmationTokenId: 'ctoken_123',
           storeCode: 'de_store',
+          expressCheckoutSurface: 'checkout',
         }),
       }),
     );

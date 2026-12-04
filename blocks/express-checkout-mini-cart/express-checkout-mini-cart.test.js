@@ -13,6 +13,7 @@ const {
   renderAndMount,
   sheetEvent,
   payWith,
+  paymentIntentRequestBodies,
 } = require('../express-checkout/testing/surface-harness.js');
 
 describe('express-checkout-mini-cart EDS block', () => {
@@ -199,6 +200,33 @@ describe('express-checkout-mini-cart EDS block', () => {
     expect(miniCart.mocks.onOrderPlaced).toHaveBeenCalledWith(PLACED_ORDER);
     expect(miniCart.location.assign).not.toHaveBeenCalled();
     expect(event.paymentFailed).not.toHaveBeenCalled();
+  });
+
+  test('names the mini-cart surface in the PaymentIntent request', async () => {
+    const miniCart = loadMiniCart();
+    const shipping = {
+      ...commerceAddress(),
+      selectedShippingMethod: method('flatrate', 'flatrate', 5),
+      availableShippingMethods: [method('flatrate', 'flatrate', 5)],
+    };
+    await renderAndMount(miniCart, {
+      cart: cartModel(45),
+      checkout: checkoutModel({ shippingAddresses: [shipping] }),
+    });
+    miniCart.mocks.cartApi.refreshCart.mockResolvedValue(cartModel(45));
+
+    await payWith(miniCart.wallet('paypal'), {
+      billingDetails: {
+        ...walletAddress('Ada Lovelace', '1 Billing Street'),
+        email: 'ada@example.com',
+      },
+      shippingAddress: walletAddress('Ada Lovelace', '2 Shipping Street'),
+      shippingRate: { id: 'flatrate:flatrate' },
+    });
+
+    expect(paymentIntentRequestBodies(miniCart.fetch)).toEqual([
+      expect.objectContaining({ expressCheckoutSurface: 'mini-cart' }),
+    ]);
   });
 
   test('replaces an old cart billing address with the wallet shipping address when the wallet gives no billing address', async () => {

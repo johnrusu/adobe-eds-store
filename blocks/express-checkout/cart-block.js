@@ -8,13 +8,14 @@ import { CHECKOUT_SELECTOR } from './constants.js';
  * surface subscribes to the Drop-in events when this runs, and keeps its own state, so
  * several surfaces can be on one page.
  * @param {string} idPrefix DOM ID prefix of the surface's wallet containers.
+ * @param {string} surfaceName Surface name, an EXPRESS_CHECKOUT_SURFACE value.
  * @returns {{render: function(function(Element): void, Object=): void}} Surface functions.
  */
-export function createCartSurfaceBlock(idPrefix) {
+export function createCartSurfaceBlock(idPrefix, surfaceName) {
   /** @type {import('./cart-location.js').CartSurfaceSettings} */
   const settings = {};
   const surface = createExpressCheckout(createExpressCheckoutContext(
-    createCartLocation({ idPrefix, settings }),
+    createCartLocation({ idPrefix, settings, surface: surfaceName }),
   ));
 
   /**

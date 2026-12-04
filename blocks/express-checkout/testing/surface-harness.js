@@ -462,6 +462,17 @@ async function payWith(wallet, confirm) {
 
 const loadMiniCart = (options) => loadSurfaces(options);
 
+/**
+ * Parse the bodies of the payment-intent requests a surface sent.
+ * @param {jest.Mock} fetch The surface's fetch mock.
+ * @returns {Object[]} Request bodies, in call order.
+ */
+function paymentIntentRequestBodies(fetch) {
+  return fetch.mock.calls
+    .filter(([url]) => url.endsWith('/payment-intent'))
+    .map(([, init]) => JSON.parse(init.body));
+}
+
 module.exports = {
   MINI_CART_ENTRY,
   CART_ENTRY,
@@ -481,4 +492,5 @@ module.exports = {
   sheetEvent,
   payWith,
   loadMiniCart,
+  paymentIntentRequestBodies,
 };
