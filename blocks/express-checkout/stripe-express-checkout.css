@@ -350,6 +350,26 @@ body.stripe-express-checkout-blocked:has(.commerce-cart .cart__express-checkout 
   width: 36px;
 }
 
+.stripe-express-checkout-busy.stripe-express-checkout-status-success .stripe-express-checkout-busy-spinner {
+  animation: none;
+  background: var(--color-positive-800);
+  border: 0;
+  position: relative;
+}
+
+.stripe-express-checkout-busy.stripe-express-checkout-status-success .stripe-express-checkout-busy-spinner::after {
+  border-bottom: 3px solid var(--color-neutral-50);
+  border-right: 3px solid var(--color-neutral-50);
+  box-sizing: border-box;
+  content: "";
+  height: 16px;
+  left: 13px;
+  position: absolute;
+  top: 8px;
+  transform: rotate(45deg);
+  width: 10px;
+}
+
 .stripe-express-checkout-busy-title {
   font: var(--type-body-1-strong-font);
   margin: 0 0 var(--spacing-xsmall, 4px);

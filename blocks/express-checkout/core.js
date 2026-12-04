@@ -465,7 +465,7 @@ export function createExpressCheckout(surface) {
       // Payment Methods can auto-sync its previously selected fallback method.
       // Reassert and verify Stripe immediately before Commerce creates the order.
       await selectStripePaymentMethod(paymentIntentData.client_secret);
-      await setPaymentStatus(MESSAGES.CREATING_ORDER);
+      await setPaymentStatus(MESSAGES.CREATING_ORDER, STATUS.SUCCESS);
       const order = await orderApi.placeOrder(cartId);
       if (!order) {
         throw new Error(MESSAGES.ORDER_FAILED);

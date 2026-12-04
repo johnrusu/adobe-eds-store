@@ -75,7 +75,10 @@ export function createCheckoutView(ctx) {
   let lockedPanel = null;
   /** Cart surfaces cover the whole page while a wallet pays; the checkout page covers its form. */
   const usesBusyOverlay = Boolean(ctx.location?.walletOwnsAddresses);
-  /** @type {{root: Element, message: Element}|null} Overlay shown while a wallet pays. */
+  /**
+   * Overlay shown while a wallet pays.
+   * @type {{root: Element, title: Element, message: Element}|null}
+   */
   let busyOverlay = null;
 
   /**
@@ -99,8 +102,8 @@ export function createCheckoutView(ctx) {
     if (!state.statusContainer) return null;
     const config = PAYMENT_STATUS[status] || PAYMENT_STATUS.info;
     clearPaymentStatus();
-    if (status === STATUS.INFO) {
-      setBusyMessage(message);
+    if (status === STATUS.INFO || message === MESSAGES.CREATING_ORDER) {
+      setBusyMessage(message, status);
     }
     state.statusContainer.classList.toggle(STATUS_PROCESSING_CLASS, status === STATUS.INFO);
     state.statusContainer.classList.toggle(STATUS_SUCCESS_CLASS, status === STATUS.SUCCESS);
@@ -161,14 +164,21 @@ export function createCheckoutView(ctx) {
   }
 
   /**
-   * Replace the progress text of the overlay, when it is showing.
+   * Replace the progress text and visual state of the overlay, when it is showing.
    * @param {string} message Text under the heading.
+   * @param {string} [status] Current payment status key.
    * @returns {void}
    */
-  function setBusyMessage(message) {
-    if (busyOverlay) {
-      busyOverlay.message.textContent = message;
+  function setBusyMessage(message, status = STATUS.INFO) {
+    if (!busyOverlay) {
+      return;
     }
+    busyOverlay.message.textContent = message;
+    const isSuccess = status === STATUS.SUCCESS;
+    busyOverlay.root.classList.toggle(STATUS_SUCCESS_CLASS, isSuccess);
+    busyOverlay.title.textContent = isSuccess
+      ? PAYMENT_STATUS.success.heading
+      : PAYMENT_STATUS.info.heading;
   }
 
   /**
@@ -205,7 +215,7 @@ export function createCheckoutView(ctx) {
     [spinner, title, message].forEach((child) => card.appendChild(child));
     root.appendChild(card);
     document.body.appendChild(root);
-    busyOverlay = { root, message };
+    busyOverlay = { root, title, message };
   }
 
   /**
