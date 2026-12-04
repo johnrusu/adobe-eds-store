@@ -98,6 +98,39 @@ step. Keep shipping ownership and the confirmation sequence shared when adding
 wallet policies. A wallet click must resolve before asynchronous Commerce work;
 changing that ordering can prevent the payment sheet from opening.
 
+## Requirements
+
+The blocks are written for Adobe Commerce storefronts built from Adobe's EDS
+boilerplate (`hlxsites/aem-boilerplate-commerce`). They use the storefront's
+drop-ins and a few of its own files, and load nothing of their own beyond Stripe.js.
+
+Drop-ins, resolved through the import map in the storefront's `head.html`:
+
+| Drop-in | Used for | Tested version |
+| --- | --- | --- |
+| `@dropins/tools` | event bus, UI components, Preact | 2.0.0 |
+| `@dropins/storefront-cart` | cart data and estimated totals | 3.3.1 |
+| `@dropins/storefront-checkout` | cart email, addresses and shipping methods; `lib/utils.js` (`setAddressOnCart`) for the billing form | 3.3.1 |
+| `@dropins/storefront-order` | `placeOrder` | 4.0.1 |
+| `@dropins/storefront-account` | billing address form (`AddressForm`) and the store's telephone setting; cart page and mini-cart only | 4.1.0 |
+
+The blocks import these drop-ins by name and run against the versions the
+storefront has installed. Other major versions are not tested.
+
+Storefront files from the boilerplate:
+
+- `scripts/aem.js`: `loadCSS`.
+- `blocks/commerce-checkout/utils.js`: `buildOrderDetailsUrl`, used to show an
+  order placed from the cart page or the mini-cart.
+- `blocks/commerce-checkout-success/commerce-checkout-success.js`:
+  `renderCheckoutSuccess` and `preloadCheckoutSuccess`, for the same order display.
+  Without them the payment still completes, and the block shows the order number.
+
+The cart page and the mini-cart also need code in the storefront's own
+`commerce-cart.js` and `commerce-mini-cart.js`, which the boilerplate does not
+include. See the [cart-page](../express-checkout-cart/README.md#installation) and
+[mini-cart](../express-checkout-mini-cart/README.md#installation) READMEs.
+
 ## Folder installation
 
 Copy this directory to the EDS storefront as:
@@ -107,18 +140,25 @@ blocks/express-checkout/
   README.md
   addresses.js
   amazon-pay.js
+  billing-form.js
+  cart-block.js
+  cart-location.js
   checkout-addresses.js
   checkout-location.js
   checkout-state.js
   checkout-view.js
+  confirmation-lock.js
   constants.js
   context.js
   core.js
   order-summary.js
+  phone-field.js
   shipping.js
+  show-placed-order.js
   stripe-api.js
   stripe-express-checkout.css
   stripe-express-checkout.js
+  wallet-shipping.js
   wallets.js
 ```
 
@@ -127,12 +167,7 @@ import the Stripe amount conversion from `../stripe-shared/stripe-helpers.js`, a
 `stripe-payment-ewcs` blocks use the same folder. Copying only `blocks/express-checkout/` leaves that import
 unresolved at runtime.
 
-The storefront must already provide these Drop-ins:
-
-- `@dropins/tools`
-- `@dropins/storefront-cart`
-- `@dropins/storefront-checkout`
-- `@dropins/storefront-order`
+The storefront must already provide the drop-ins listed under [Requirements](#requirements).
 
 ## Checkout integration
 
