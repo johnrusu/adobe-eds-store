@@ -90,8 +90,7 @@ export function createStripeApi(ctx) {
     const selectedStore = getSelectedStoreView();
     const response = await fetchStripeResource(state.runtimeConfig.createPaymentIntentUrl, {
       method: HTTP_METHOD_POST,
-      // TEMPORARY timing test: ask I/O Runtime to record this activation. Do not commit.
-      headers: { ...getStripeActionHeaders(), 'X-OW-EXTRA-LOGGING': 'on' },
+      headers: getStripeActionHeaders(),
       body: JSON.stringify({
         cartId,
         cartFullName: getCommerceCustomerName(),
