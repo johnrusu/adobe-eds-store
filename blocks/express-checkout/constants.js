@@ -99,6 +99,12 @@ export const BUSY_SPINNER_CLASS = 'stripe-express-checkout-busy-spinner';
 export const BUSY_TITLE_CLASS = 'stripe-express-checkout-busy-title';
 export const BUSY_MESSAGE_CLASS = 'stripe-express-checkout-busy-message';
 
+/**
+ * Pointer events the busy overlay keeps to itself. The page underneath must not see them:
+ * the storefront header closes the mini-cart on a document click outside it.
+ */
+export const BUSY_OVERLAY_CAPTURED_EVENTS = Object.freeze(['pointerdown', 'mousedown', 'click']);
+
 /** Added to the status container while it shows the payment progress. */
 export const STATUS_PROCESSING_CLASS = 'stripe-express-checkout-status-processing';
 
@@ -303,4 +309,5 @@ export const DIAGNOSTICS = Object.freeze({
   ELEMENT_INIT_FAILED: 'Unable to initialize Stripe Express Checkout Element.',
   BILLING_FORM_FAILED: 'Unable to render the Express Checkout billing address form.',
   PHONE_SETTING_FAILED: 'Unable to read whether the store requires a phone number.',
+  CHECKOUT_DATA_FAILED: 'Unable to load the checkout data of the cart.',
 });

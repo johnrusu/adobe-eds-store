@@ -19,10 +19,20 @@ import {
   BUSY_SPINNER_CLASS,
   BUSY_TITLE_CLASS,
   BUSY_MESSAGE_CLASS,
+  BUSY_OVERLAY_CAPTURED_EVENTS,
   MESSAGES,
   HIDDEN_CLASS,
   LOADING_CLASS,
 } from './constants.js';
+
+/**
+ * Keep an event from reaching the elements and listeners outside the target.
+ * @param {Event} event DOM event.
+ * @returns {void}
+ */
+function stopEventPropagation(event) {
+  event.stopPropagation();
+}
 
 /**
  * Toggle a wallet container and remove its initial loading state.
@@ -184,7 +194,8 @@ export function createCheckoutView(ctx) {
   /**
    * Show or remove the full-screen overlay of a cart surface. It sits above the whole page,
    * the cart menu included, so nothing under it can be clicked, and shows the progress until
-   * the payment ends.
+   * the payment ends. Its clicks stop at the overlay, so the page does not take them as a
+   * click outside the open mini-cart and close it.
    * @param {boolean} blocked Whether a wallet attempt is active.
    * @returns {void}
    */
@@ -201,6 +212,9 @@ export function createCheckoutView(ctx) {
     root.className = BUSY_OVERLAY_CLASS;
     root.setAttribute(ARIA.ROLE, ARIA.ROLE_STATUS);
     root.setAttribute(ARIA.LIVE, ARIA.LIVE_POLITE);
+    BUSY_OVERLAY_CAPTURED_EVENTS.forEach((type) => {
+      root.addEventListener(type, stopEventPropagation);
+    });
     const card = document.createElement('div');
     card.className = BUSY_CARD_CLASS;
     const spinner = document.createElement('span');

@@ -1,5 +1,6 @@
 /* global Stripe */
 
+import * as checkoutApi from '@dropins/storefront-checkout/api.js';
 import * as orderApi from '@dropins/storefront-order/api.js';
 import { events } from '@dropins/tools/event-bus.js';
 import {
@@ -129,6 +130,10 @@ export function createExpressCheckout(surface) {
   // Cart surfaces share a cart on one page, so only one of them confirms at a time.
   // The checkout page has a single surface and does not use the lock.
   const usesPageLock = Boolean(location.walletOwnsAddresses);
+  // Whether the checkout drop-in has started, and the cart whose checkout data this
+  // surface asked it for (see requestMissingCheckoutData).
+  let checkoutDropinStarted = false;
+  let checkoutDataRequestedCartId = null;
   const {
     getCheckoutPhone,
     isVirtualCart,
@@ -709,6 +714,32 @@ export function createExpressCheckout(surface) {
   }
 
   /**
+   * Ask the checkout drop-in for the checkout data of a cart it missed. The storefront
+   * header loads the mini-cart, and with it the checkout drop-in, on the first cart
+   * data after an add-to-cart. The drop-in then starts from the empty cart the page
+   * loaded with, and never reads the new cart, so the Stripe method stays unknown until
+   * the page is reloaded. Asked once per cart; the drop-in answers with checkout/updated.
+   * Cart surfaces only: the checkout page's drop-in starts with the cart.
+   * @returns {void}
+   */
+  function requestMissingCheckoutData() {
+    const cartId = state.cartData?.id;
+    if (
+      !location.walletOwnsAddresses
+      || !checkoutDropinStarted
+      || state.checkoutData
+      || !cartId
+      || checkoutDataRequestedCartId === cartId
+    ) {
+      return;
+    }
+    checkoutDataRequestedCartId = cartId;
+    Promise.resolve(checkoutApi.initializeCheckout(state.cartData)).catch((error) => {
+      console.warn(DIAGNOSTICS.CHECKOUT_DATA_FAILED, error);
+    });
+  }
+
+  /**
    * Mount, remount, or refresh totals while no wallet attempt is active.
    * @returns {Promise<void>}
    */
@@ -726,6 +757,7 @@ export function createExpressCheckout(surface) {
     if (usesPageLock && isConfirmationLockedByOther(surface)) {
       return;
     }
+    requestMissingCheckoutData();
     if (!isStripeMethodOffered()) {
       destroyExpressCheckout();
       clearPaymentStatus();
@@ -854,6 +886,7 @@ export function createExpressCheckout(surface) {
   events.on(
     EVENTS.CHECKOUT_INITIALIZED,
     (data) => {
+      checkoutDropinStarted = true;
       state.checkoutData = data;
       synchronizeMountedElement();
     },

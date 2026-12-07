@@ -67,6 +67,50 @@ describe('express-checkout-mini-cart EDS block', () => {
     });
   });
 
+  test('asks the checkout drop-in for the cart it missed when the mini-cart loads after the first add-to-cart', async () => {
+    const miniCart = loadMiniCart();
+    const cart = cartModel(40);
+    miniCart.exports.default(miniCart.host, { onOrderPlaced: miniCart.mocks.onOrderPlaced });
+    // The page loaded without a cart, so the late checkout drop-in starts from no cart.
+    await miniCart.events.emit('cart/initialized', null);
+    await miniCart.events.emit('cart/data', cart);
+    await miniCart.events.emit('checkout/initialized', null);
+    await settle();
+
+    expect(miniCart.wallets).toHaveLength(0);
+    expect(miniCart.mocks.checkoutApi.initializeCheckout).toHaveBeenCalledTimes(1);
+    expect(miniCart.mocks.checkoutApi.initializeCheckout).toHaveBeenCalledWith(cart);
+
+    // Asked once per cart, however often the cart data repeats.
+    await miniCart.events.emit('cart/data', cart);
+    await settle();
+    expect(miniCart.mocks.checkoutApi.initializeCheckout).toHaveBeenCalledTimes(1);
+
+    // The drop-in answers with checkout/updated, and the wallets mount.
+    await miniCart.events.emit('checkout/updated', checkoutModel());
+    await settle();
+    expect(miniCart.wallets).toHaveLength(6);
+  });
+
+  test('does not ask the checkout drop-in again when it already has the cart', async () => {
+    const miniCart = loadMiniCart();
+    await renderAndMount(miniCart);
+    await miniCart.events.emit('cart/data', cartModel(40));
+    await settle();
+
+    expect(miniCart.wallets).toHaveLength(6);
+    expect(miniCart.mocks.checkoutApi.initializeCheckout).not.toHaveBeenCalled();
+  });
+
+  test('waits for the checkout drop-in to start before asking it for the cart', async () => {
+    const miniCart = loadMiniCart();
+    miniCart.exports.default(miniCart.host, { onOrderPlaced: miniCart.mocks.onOrderPlaced });
+    await miniCart.events.emit('cart/data', cartModel(40));
+    await settle();
+
+    expect(miniCart.mocks.checkoutApi.initializeCheckout).not.toHaveBeenCalled();
+  });
+
   test('renders into the MiniCart slot through the drop-in slot context', async () => {
     const miniCart = loadMiniCart();
     const slot = { replaceWith: jest.fn((content) => miniCart.host.replaceChildren(content)) };
@@ -549,6 +593,22 @@ describe('express-checkout-mini-cart EDS block', () => {
 
     handlers.cancel();
     expect(overlay()).toBeNull();
+  });
+
+  test('keeps clicks on the progress overlay away from the page, so the open mini-cart stays open', async () => {
+    const miniCart = loadMiniCart();
+    miniCart.host.className = 'minicart-panel';
+    await renderAndMount(miniCart);
+    const { handlers } = miniCart.wallet('paypal').element;
+
+    await handlers.click(sheetEvent());
+    const overlay = miniCart.document.querySelector('.stripe-express-checkout-busy');
+    // The storefront header closes the mini-cart on a document click outside it.
+    ['pointerdown', 'mousedown', 'click'].forEach((type) => {
+      const event = { type, stopPropagation: jest.fn() };
+      overlay.listeners[type](event);
+      expect(event.stopPropagation).toHaveBeenCalledTimes(1);
+    });
   });
 
   test('keeps the progress overlay up, with the current step, until the order is placed', async () => {

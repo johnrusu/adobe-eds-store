@@ -328,6 +328,7 @@ function loadSurfaces({
       setGuestEmailOnCart: jest.fn().mockResolvedValue(undefined),
       setBillingAddress: jest.fn().mockResolvedValue(null),
       getCart: jest.fn().mockResolvedValue(null),
+      initializeCheckout: jest.fn().mockResolvedValue(undefined),
       getStoreConfigCache: jest.fn(() => ({ defaultCountry: 'GB' })),
     },
     checkoutUtils: { setAddressOnCart: jest.fn(() => billingFormOnChange) },
