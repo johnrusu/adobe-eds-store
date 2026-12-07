@@ -37,6 +37,41 @@ PreCheckoutSection: (ctx) => renderMiniCartExpressCheckout(ctx, {
 
 The mini-cart can share a page with the cart-page block. A confirmation on one surface blocks a confirmation on the other until it ends; see the cart-page README.
 
+### Mini-cart styles
+
+The boilerplate caps the mini-cart panel's height (`header.css`), and the MiniCart drop-in shrinks the product list to whatever the footer leaves. With four to six wallets in the footer, the list drops to about 100px. Add these rules to the storefront's `blocks/commerce-mini-cart/commerce-mini-cart.css`:
+
+```css
+/* One scroll area: items, then subtotal, wallets, Checkout and View Cart */
+.commerce-mini-cart .cart-mini-cart {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-neutral-400) transparent;
+}
+
+/* The items take their own height instead of shrinking and scrolling on their own */
+.commerce-mini-cart .cart-mini-cart__products {
+  flex: 1 0 auto;
+  max-height: none;
+  overflow-y: visible;
+}
+
+/* While the wallets load: three skeletons (Link, Amazon Pay, PayPal) instead of six.
+   The other slots stay mounted at zero height, outside the grid flow; display: none
+   could keep Stripe's button from loading. */
+.commerce-mini-cart .stripe-express-checkout-wallets > .stripe-express-checkout-loading:not(.stripe-express-checkout-link, .stripe-express-checkout-amazon, .stripe-express-checkout-paypal) {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: 0;
+  height: 0;
+  overflow: hidden;
+  background: none;
+  animation: none;
+}
+```
+
+Without them, the wallets work but the product list is squeezed, and the panel jumps when the wallets that are not available drop out after loading. The reference storefront also styles the scrollbar for Safari (`::-webkit-scrollbar`).
+
 ## Not yet verified
 
 - What PayPal returns for a buyer without a phone number, and for a virtual cart. In the PayPal sandbox a payment on a physical cart returned the shipping address, a phone number and a billing address, so the phone field and the billing form did not appear.
