@@ -36,12 +36,18 @@
    Mini cart layout: items zone, then one summary band with the subtotal and
    every way to pay (express wallets, checkout, view cart). Tokens: styles.css
    ========================================================================== */
+
+/* The panel height is capped in header.css. When the summary band (subtotal,
+   express wallets, checkout) leaves too little room, the items zone keeps about
+   two products in view and the whole panel scrolls to the band instead. */
 .commerce-mini-cart .cart-mini-cart {
     padding: 0;
+    overflow-y: auto;
 }
 
 /* Items zone */
 .commerce-mini-cart .cart-mini-cart__products {
+    min-height: 240px;
     padding: var(--commerce-panel-padding) var(--commerce-panel-padding) var(--spacing-small);
 }
 
@@ -100,6 +106,21 @@
 .commerce-mini-cart .cart-mini-cart__preCheckoutSection .stripe-express-checkout-wallets {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-small);
+}
+
+/* While the wallets load, show three skeletons (Link, Amazon Pay, PayPal) instead
+   of one per possible wallet: most stores offer only some of them, and six
+   skeletons collapsing to two or three made the panel jump. The other slots stay mounted, out of the grid flow
+   at zero height (not display: none, so the Stripe element still renders and
+   reports readiness), and leave no grid gap behind. */
+.commerce-mini-cart .stripe-express-checkout-wallets > .stripe-express-checkout-loading:not(.stripe-express-checkout-link, .stripe-express-checkout-amazon, .stripe-express-checkout-paypal) {
+    position: absolute;
+    inset: 0 0 auto;
+    min-height: 0;
+    height: 0;
+    overflow: hidden;
+    background: none;
+    animation: none;
 }
 
 .commerce-mini-cart .cart-mini-cart__preCheckoutSection .stripe-express-checkout-separator {
