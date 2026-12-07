@@ -51,6 +51,36 @@
     padding: var(--commerce-panel-padding) var(--commerce-panel-padding) var(--spacing-small);
 }
 
+/* Thin, quiet scrollbars for the panel and the items zone: no arrow buttons, a
+   light thumb that darkens on hover. scrollbar-* for Chrome, Edge and Firefox;
+   ::-webkit-scrollbar for Safari (Chrome ignores it once scrollbar-width is set). */
+.commerce-mini-cart .cart-mini-cart,
+.commerce-mini-cart .cart-mini-cart__products {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-neutral-400) transparent;
+}
+
+.commerce-mini-cart .cart-mini-cart:hover,
+.commerce-mini-cart .cart-mini-cart__products:hover {
+    scrollbar-color: var(--color-neutral-600) transparent;
+}
+
+.commerce-mini-cart .cart-mini-cart::-webkit-scrollbar,
+.commerce-mini-cart .cart-mini-cart__products::-webkit-scrollbar {
+    width: 6px;
+}
+
+.commerce-mini-cart .cart-mini-cart::-webkit-scrollbar-thumb,
+.commerce-mini-cart .cart-mini-cart__products::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: var(--color-neutral-400);
+}
+
+.commerce-mini-cart .cart-mini-cart::-webkit-scrollbar-thumb:hover,
+.commerce-mini-cart .cart-mini-cart__products::-webkit-scrollbar-thumb:hover {
+    background: var(--color-neutral-600);
+}
+
 .commerce-mini-cart .cart-cart-summary-list__heading {
     padding: 0;
     margin-bottom: var(--spacing-small);
