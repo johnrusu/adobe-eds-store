@@ -37,47 +37,42 @@
    every way to pay (express wallets, checkout, view cart). Tokens: styles.css
    ========================================================================== */
 
-/* The panel height is capped in header.css. When the summary band (subtotal,
-   express wallets, checkout) leaves too little room, the items zone keeps about
-   two products in view and the whole panel scrolls to the band instead. */
+/* The panel height is capped in header.css. The whole panel is one scroll area
+   (items, then the summary band with the express wallets and checkout), so the
+   express wallets never squeeze the items and only one scrollbar shows. */
 .commerce-mini-cart .cart-mini-cart {
     padding: 0;
     overflow-y: auto;
-}
-
-/* Items zone */
-.commerce-mini-cart .cart-mini-cart__products {
-    min-height: 240px;
-    padding: var(--commerce-panel-padding) var(--commerce-panel-padding) var(--spacing-small);
-}
-
-/* Thin, quiet scrollbars for the panel and the items zone: no arrow buttons, a
-   light thumb that darkens on hover. scrollbar-* for Chrome, Edge and Firefox;
-   ::-webkit-scrollbar for Safari (Chrome ignores it once scrollbar-width is set). */
-.commerce-mini-cart .cart-mini-cart,
-.commerce-mini-cart .cart-mini-cart__products {
     scrollbar-width: thin;
     scrollbar-color: var(--color-neutral-400) transparent;
 }
 
-.commerce-mini-cart .cart-mini-cart:hover,
-.commerce-mini-cart .cart-mini-cart__products:hover {
+/* Items zone: as tall as its items (the drop-in makes it shrink and scroll on
+   its own); still grows to keep the summary band at the bottom of a short cart */
+.commerce-mini-cart .cart-mini-cart__products {
+    flex: 1 0 auto;
+    max-height: none;
+    overflow-y: visible;
+    padding: var(--commerce-panel-padding) var(--commerce-panel-padding) var(--spacing-small);
+}
+
+/* Thin, quiet panel scrollbar: a light thumb that darkens on hover.
+   scrollbar-* for Chrome, Edge and Firefox; ::-webkit-scrollbar for Safari
+   (Chrome ignores it once scrollbar-width is set). */
+.commerce-mini-cart .cart-mini-cart:hover {
     scrollbar-color: var(--color-neutral-600) transparent;
 }
 
-.commerce-mini-cart .cart-mini-cart::-webkit-scrollbar,
-.commerce-mini-cart .cart-mini-cart__products::-webkit-scrollbar {
+.commerce-mini-cart .cart-mini-cart::-webkit-scrollbar {
     width: 6px;
 }
 
-.commerce-mini-cart .cart-mini-cart::-webkit-scrollbar-thumb,
-.commerce-mini-cart .cart-mini-cart__products::-webkit-scrollbar-thumb {
+.commerce-mini-cart .cart-mini-cart::-webkit-scrollbar-thumb {
     border-radius: 3px;
     background: var(--color-neutral-400);
 }
 
-.commerce-mini-cart .cart-mini-cart::-webkit-scrollbar-thumb:hover,
-.commerce-mini-cart .cart-mini-cart__products::-webkit-scrollbar-thumb:hover {
+.commerce-mini-cart .cart-mini-cart::-webkit-scrollbar-thumb:hover {
     background: var(--color-neutral-600);
 }
 
