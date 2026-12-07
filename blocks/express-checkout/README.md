@@ -68,8 +68,26 @@ once per surface. Functions that read no state are plain exports.
   checkout-page context with the exported checkout state.
 - `amazon-pay.js` owns Amazon eligibility, payment-method configuration, and
   compatibility with Amazon address fields and street-line fallbacks.
+- `cart-block.js` (`createCartSurfaceBlock`) creates a cart surface (cart page or
+  mini-cart) and renders it through a host callback. It renders nothing on a page
+  with a `.commerce-checkout` block.
+- `cart-location.js` holds the cart-surface settings (`createCartLocation`): every
+  wallet collects the addresses, email and phone, no checkout form gates the wallets,
+  and a missing phone or billing address is asked for under the wallets.
+- `confirmation-lock.js` is the page-wide lock that lets one cart surface confirm a
+  payment at a time, because the cart page and the mini-cart share one cart.
+- `wallet-shipping.js` (`createWalletShipping`) handles the wallet sheet's shipping
+  events on the cart surfaces: it estimates rates and totals for the wallet address
+  without writing to the cart.
+- `phone-field.js` (`createPhoneField`) shows the phone field when the wallet gives
+  no phone and the store requires one.
+- `billing-form.js` (`createBillingForm`) shows the account drop-in's billing address
+  form when neither the wallet nor the cart has a complete billing address.
+- `show-placed-order.js` (`showExpressCheckoutOrder`) shows an order placed from a
+  cart surface: it closes the mini-cart and renders the order confirmation.
 - `wallets.js` defines individual payment-only wallets, and `createCheckoutWallets`
-  creates the checkout page's ordered wallet descriptors. Each descriptor owns its
+  creates the checkout page's ordered wallet descriptors (`createCartWallets` those
+  of a cart surface). Each descriptor owns its
   container, Elements instance, mounted element, and availability. Shared lifecycle
   code consumes these descriptors.
 - `addresses.js` reads Commerce addresses and converts wallet, Commerce, and
@@ -81,12 +99,13 @@ once per surface. Functions that read no state are plain exports.
   the same rules the `stripe-payment` blocks and the App Builder actions use.
 - `order-summary.js` maps Commerce totals and tax-display settings to ECE
   `lineItems`, with a nonnegative Grand Total fallback.
-- `stripe-api.js` loads Stripe.js and calls the existing App Builder and Commerce
-  payment APIs.
+- `stripe-api.js` calls the existing App Builder actions (`init-params`,
+  `payment-intent`) and the Commerce payment APIs. Stripe.js is loaded by
+  `loadStripeJs` from `../stripe-shared/stripe-helpers.js`.
 - `checkout-addresses.js` matches cart addresses against the customer's saved
   addresses so order placement reuses them instead of creating duplicates.
-- `checkout-view.js` controls inline alerts, wallet visibility, and the checkout
-  blocking overlay.
+- `checkout-view.js` controls inline alerts, wallet visibility, the checkout
+  blocking overlay, and the progress overlay and mini-cart lock of the cart surfaces.
 - `checkout-state.js` creates the runtime state of a surface (`createCheckoutState`)
   and exports the checkout-page surface's state as `state`, with the same page
   lifetime as before.
@@ -110,7 +129,7 @@ Drop-ins, resolved through the import map in the storefront's `head.html`:
 | --- | --- | --- |
 | `@dropins/tools` | event bus, UI components, Preact | 2.0.0 |
 | `@dropins/storefront-cart` | cart data and estimated totals | 3.3.1 |
-| `@dropins/storefront-checkout` | cart email, addresses and shipping methods; `lib/utils.js` (`setAddressOnCart`) for the billing form | 3.3.1 |
+| `@dropins/storefront-checkout` | cart email, addresses and shipping methods; `initializeCheckout` for a mini-cart loaded after the first add-to-cart; `lib/utils.js` (`setAddressOnCart`) for the billing form | 3.3.1 |
 | `@dropins/storefront-order` | `placeOrder` | 4.0.1 |
 | `@dropins/storefront-account` | billing address form (`AddressForm`) and the store's telephone setting; cart page and mini-cart only | 4.1.0 |
 
@@ -315,6 +334,10 @@ PaymentIntent requests from authenticated storefronts forward the
 
 ## Shipping behavior
 
+This section describes the checkout page. On the cart page and in the mini-cart every
+wallet collects the shipping address for a physical cart; see the
+[mini-cart README](../express-checkout-mini-cart/README.md#behaviour).
+
 - Link, Apple Pay, Google Pay, PayPal, and Klarna each mount in their own
   Express Checkout Element with `shippingAddressRequired: false`. Each enables
   only its own payment method. Those wallets show email/phone/payment only.
@@ -412,11 +435,21 @@ CORS, but it does not replace HTTPS or Stripe domain registration.
 
 ## Loader and errors
 
-The `click` callback adds a blocking overlay to the checkout form. `cancel` and
-`escape` remove it when confirmation is not in progress. The block uses the
-storefront's standard inline alert for processing, success, and payment failure
-feedback. A Stripe `loaderror` is logged with `console.warn()`, hides the wallet
-Element, and tells the shopper to use the regular card form.
+The `click` callback blocks the page until the wallet attempt ends; `cancel` and
+`escape` remove the block when confirmation is not in progress.
+
+- Checkout page: a blocking overlay on the checkout form, with `aria-busy`.
+- Cart page and mini-cart: a full-screen overlay (`.stripe-express-checkout-busy`)
+  with a spinner and the current step, above the whole page and the mini-cart. When
+  the wallets are in the mini-cart, the mini-cart panel is also `inert` and
+  `aria-busy`. The overlay stops `pointerdown`, `mousedown` and `click` from
+  propagating (`BUSY_OVERLAY_CAPTURED_EVENTS`), so the page does not take a click on
+  it as a click outside the open mini-cart and close it.
+
+The block uses the storefront's standard inline alert for processing, success, and
+payment failure feedback. A Stripe `loaderror` is logged with `console.warn()` and
+hides the wallet Element. On the checkout page it tells the shopper to use the
+regular card form; on the cart surfaces it tells the shopper to continue to checkout.
 
 ## Capture modes
 
@@ -448,8 +481,12 @@ Run them from the storefront root:
 npx -y jest@29 blocks/express-checkout/stripe-express-checkout.test.js --runInBand
 ```
 
-Shipping ownership checks also live in `shipping-owned-address.test.js`. Run both
-suites with `npx -y jest@29 blocks/express-checkout --runInBand`. Cancellation
+Shipping ownership checks also live in `shipping-owned-address.test.js`,
+`checkout-addresses.test.js` covers the saved-address matching, and `context.test.js`
+the per-surface contexts. Run all of them with
+`npx -y jest@29 blocks/express-checkout --runInBand`. The cart-page and mini-cart
+tests in `../express-checkout-cart/` and `../express-checkout-mini-cart/` load the
+blocks through `testing/surface-harness.js`. Cancellation
 coverage exercises Amazon shipping events with a taxed Michigan checkout,
 including empty and missing rate lists, and checks the preserved address, method,
 tax, and wallet amount. Repeat the actual Amazon continue/cancel flow on the
