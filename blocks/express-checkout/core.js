@@ -69,32 +69,16 @@ function waitForConfirmationDisplay(delayMs) {
 }
 
 /**
- * Wallet events already reported as failed. Stripe accepts one paymentFailed() call per
- * confirm event.
- * @type {WeakSet<Object>}
- */
-const failedEvents = new WeakSet();
-
-/**
- * Report a failure to Stripe when the wallet event supports it, at most once per event.
- * Stripe throws an IntegrationError when it no longer expects the call, for example
- * after the cart surfaces created the ConfirmationToken. That error is logged, not
- * thrown, so the shopper still sees the block's own status message.
+ * Report a failure to Stripe when the wallet event supports it.
  * @param {Object} event Stripe Express Checkout event.
  * @param {string} [reason] Stripe payment failure reason.
  * @returns {void}
  */
 function notifyPaymentFailure(event, reason = STRIPE.FAIL) {
-  if (typeof event?.paymentFailed !== 'function' || failedEvents.has(event)) {
-    return;
-  }
-  failedEvents.add(event);
-  try {
+  if (typeof event?.paymentFailed === 'function') {
     event.paymentFailed({
       reason,
     });
-  } catch (error) {
-    console.warn(DIAGNOSTICS.PAYMENT_FAILED_REFUSED, error);
   }
 }
 
