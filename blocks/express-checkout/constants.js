@@ -304,6 +304,7 @@ export const DIAGNOSTICS = Object.freeze({
   STATUS_RENDER_FAILED: 'Unable to render Express Checkout payment status.',
   ELEMENT_DESTROY_FAILED: 'Unable to destroy Stripe Express Checkout Element.',
   CONFIRMATION_FAILED: 'Stripe Express Checkout confirmation failed.',
+  PAYMENT_FAILED_REFUSED: 'Stripe refused the paymentFailed() call of the wallet event.',
   ORDER_DISPLAY_FAILED: 'The placed order could not be displayed.',
   ELEMENT_LOAD_FAILED: 'Stripe Express Checkout Element failed to load.',
   ELEMENT_INIT_FAILED: 'Unable to initialize Stripe Express Checkout Element.',
