@@ -7,6 +7,7 @@ const vm = require('vm');
 
 const MINI_CART_ENTRY = path.join(__dirname, '..', '..', 'express-checkout-mini-cart', 'express-checkout-mini-cart.js');
 const CART_ENTRY = path.join(__dirname, '..', '..', 'express-checkout-cart', 'express-checkout-cart.js');
+const PRODUCT_ENTRY = path.join(__dirname, '..', '..', 'express-checkout-product', 'express-checkout-product.js');
 const PLACED_ORDER = Object.freeze({ number: '000000001', token: 'token_1' });
 
 function flushPromises() {
@@ -244,6 +245,7 @@ function loadSurfaces({
   checkoutPage = false,
   entries = { main: MINI_CART_ENTRY },
   initParams = { publishableKey: 'pk_test_1', options: {} },
+  search = '',
 } = {}) {
   const handlers = new Map();
   const lastPayloads = new Map();
@@ -295,7 +297,7 @@ function loadSurfaces({
   };
 
   const fetch = jest.fn(async (url) => {
-    if (url.endsWith('/init-params')) {
+    if (url.endsWith('/init-params') || url.includes('/init-params?')) {
       return { ok: true, json: async () => initParams };
     }
     if (url.endsWith('/payment-intent')) {
@@ -313,6 +315,16 @@ function loadSurfaces({
       }),
       refreshCart: jest.fn().mockResolvedValue(null),
       getEstimatedTotals: jest.fn().mockResolvedValue(cartModel(45)),
+      // Product page calls
+      fetchGraphQl: jest.fn().mockResolvedValue({
+        data: { products: { items: [{ __typename: 'SimpleProduct', sku: 'MB01', options: [] }] } },
+      }),
+      addProductsToCart: jest.fn().mockResolvedValue(null),
+      updateProductsFromCart: jest.fn().mockResolvedValue(null),
+    },
+    pdpApi: {
+      getProductConfigurationValues: jest.fn(() => ({ sku: 'MB01', quantity: 1 })),
+      isProductConfigurationValid: jest.fn(() => true),
     },
     checkoutApi: {
       fetchGraphQl: jest.fn(),
@@ -354,7 +366,8 @@ function loadSurfaces({
     },
   };
 
-  const location = { search: '', assign: jest.fn() };
+  const location = { search, assign: jest.fn() };
+  const sessionStore = new Map();
   const context = vm.createContext({
     console,
     document,
@@ -368,7 +381,11 @@ function loadSurfaces({
     window: {
       location,
       localStorage: { getItem: () => null },
-      sessionStorage: { getItem: () => null },
+      sessionStorage: {
+        getItem: (key) => (sessionStore.has(key) ? sessionStore.get(key) : null),
+        setItem: (key, value) => sessionStore.set(key, String(value)),
+        removeItem: (key) => sessionStore.delete(key),
+      },
       setTimeout: jest.fn(),
       clearTimeout: jest.fn(),
     },
@@ -383,6 +400,7 @@ function loadSurfaces({
     '@dropins/storefront-account/render.js': { render: mocks.accountProvider },
     '@dropins/storefront-account/containers/AddressForm.js': AddressForm,
     '@dropins/storefront-order/api.js': mocks.orderApi,
+    '@dropins/storefront-pdp/api.js': mocks.pdpApi,
     '@dropins/tools/components.js': { Icon: jest.fn(), InLineAlert: jest.fn(), provider: mocks.UI },
     '@dropins/tools/preact.js': { h: jest.fn() },
     '../../scripts/aem.js': { loadCSS: jest.fn() },
@@ -421,6 +439,7 @@ function loadSurfaces({
     mocks,
     AddressForm,
     location,
+    sessionStore,
     /** Mounted wallet whose element turns on the given Stripe payment method. */
     wallet: (name) => wallets.find(({ options }) => (name === 'amazonPay'
       ? options.paymentMethods.amazonPay === undefined
@@ -481,6 +500,7 @@ function paymentIntentRequestBodies(fetch) {
 module.exports = {
   MINI_CART_ENTRY,
   CART_ENTRY,
+  PRODUCT_ENTRY,
   PLACED_ORDER,
   flushPromises,
   settle,

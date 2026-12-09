@@ -127,7 +127,10 @@ function createStripe(publishableKey, options) {
  *   renderStripePaymentMethod: function(Object, Object=): void,
  *   handleStripePayment: function(string): Promise<boolean>,
  *   validateStripePayment: function(): boolean,
- * }} Public integration functions of the surface.
+ *   synchronize: function(): Promise<void>,
+ *   clearStatus: function(): void,
+ * }} Public integration functions of the surface. synchronize() refreshes the wallets
+ *   after a change the Drop-in events do not report, such as a product selection.
  */
 export function createExpressCheckout(surface) {
   const {
@@ -184,11 +187,61 @@ export function createExpressCheckout(surface) {
   } = useModule(surface, createCheckoutView);
 
   /**
+   * Whether the surface's wallets can be offered now. A location without its own check
+   * needs the cart, the checkout data and the Stripe payment method on them.
+   * @param {boolean} [stripeMethodOnly] Check only the Stripe payment method, as the
+   *   synchronization of a mounted surface does.
+   * @returns {boolean}
+   */
+  function isSurfaceAvailable(stripeMethodOnly = false) {
+    if (location.isAvailable) {
+      return location.isAvailable(surface);
+    }
+    if (stripeMethodOnly) {
+      return isStripeMethodOffered();
+    }
+    return Boolean(state.checkoutData && state.cartData && isStripeMethodOffered());
+  }
+
+  /**
+   * Put the checkout's selected shipping method on the cart. A location that mounts
+   * before there is a cart (see isAvailable) has nothing to update until it has one.
+   * @returns {Promise<Object|void>}
+   */
+  function ensureCartShippingSelection() {
+    if (location.isAvailable && !state.cartData) {
+      return Promise.resolve();
+    }
+    return ensureSelectedShippingOnCart();
+  }
+
+  /**
+   * Run a wallet shipping handler after the location's preparation, such as adding the
+   * product to the cart. A preparation error is shown and the wallet event rejected.
+   * @param {function(Object): Promise<void>} handler Wallet shipping handler.
+   * @returns {function(Object): Promise<void>} The handler for the wallet element.
+   */
+  function afterWalletPreparation(handler) {
+    if (!location.prepareWalletEvent) {
+      return handler;
+    }
+    return async (event) => {
+      const preparationError = await location.prepareWalletEvent(surface);
+      if (preparationError) {
+        await setPaymentStatus(preparationError, STATUS.ERROR);
+        event.reject();
+        return;
+      }
+      await handler(event);
+    };
+  }
+
+  /**
    * Build deferred Elements options from cart totals and backend payment settings.
    * @returns {Object}
    */
   function getElementsOptions() {
-    const money = getCartMoney();
+    const money = getWalletElementsAmount();
     const { captureMethod, paymentMethodOptions } = state.initParams?.elementsOptions || {};
     return {
       mode: ELEMENTS_MODE_PAYMENT,
@@ -232,7 +285,7 @@ export function createExpressCheckout(surface) {
       syncWalletGate();
       return;
     }
-    await setPaymentStatus(validationError, STATUS.ERROR);
+    await setPaymentStatus(validationError, location.gateStatus || STATUS.ERROR);
   }
 
   /**
@@ -398,6 +451,14 @@ export function createExpressCheckout(surface) {
     setCheckoutBlocked(true);
     try {
       await setPaymentStatus(MESSAGES.PROCESSING);
+      // The product page adds the product on click: wait for that cart, and report
+      // a failure before any ConfirmationToken exists.
+      const preparationError = await location.prepareConfirmation?.(surface);
+      if (preparationError) {
+        await setPaymentStatus(preparationError, STATUS.ERROR);
+        notifyPaymentFailure(event);
+        return false;
+      }
       const cartId = getCurrentCartId();
       if (!cartId) {
         throw new Error(MESSAGES.CART_UNAVAILABLE);
@@ -414,7 +475,7 @@ export function createExpressCheckout(surface) {
         return false;
       }
       if (!state.walletShippingRequired) {
-        await ensureSelectedShippingOnCart();
+        await ensureCartShippingSelection();
         const money = getWalletElementsAmount();
         if (
           money.currency === state.currentCurrency
@@ -608,16 +669,24 @@ export function createExpressCheckout(surface) {
       }
       // Stripe discards the sheet if resolve() waits more than ~1s.
       event.resolve(getClickResolvePayload(collectShipping));
+      // For example, the product page adds the product to the cart now.
+      location.onWalletOpened?.(surface);
       if (!collectShipping) {
-        ensureSelectedShippingOnCart();
+        ensureCartShippingSelection();
       }
     });
     walletElement.on(EVENTS.CONFIRM, (event) => {
       activateWallet(wallet);
       return handleConfirm(event);
     });
-    walletElement.on(EVENTS.SHIPPING_ADDRESS_CHANGE, walletShipping.handleShippingAddressChange);
-    walletElement.on(EVENTS.SHIPPING_RATE_CHANGE, walletShipping.handleShippingRateChange);
+    walletElement.on(
+      EVENTS.SHIPPING_ADDRESS_CHANGE,
+      afterWalletPreparation(walletShipping.handleShippingAddressChange),
+    );
+    walletElement.on(
+      EVENTS.SHIPPING_RATE_CHANGE,
+      afterWalletPreparation(walletShipping.handleShippingRateChange),
+    );
     walletElement.on(EVENTS.CANCEL, handleModalDismissed);
     walletElement.on(EVENTS.ESCAPE, handleModalDismissed);
     walletElement.on(EVENTS.LOAD_ERROR, async (event) => {
@@ -658,9 +727,8 @@ export function createExpressCheckout(surface) {
       || state.locationDisabled
       || primaryWallet.element
       || !primaryWallet.container
-      || !state.checkoutData
-      || !state.cartData
-      || !isStripeMethodOffered()
+      || !isSurfaceAvailable()
+      || location.isMountBlocked?.(surface)
     ) {
       return;
     }
@@ -677,13 +745,20 @@ export function createExpressCheckout(surface) {
     });
     try {
       await loadStripeJs(STRIPE_JS_URL);
-      state.runtimeConfig = parseRuntimeConfig();
+      // A location without a cart loads init-params itself; the payment-intent URL
+      // then comes from the cart's Stripe method once there is a cart.
+      state.runtimeConfig = location.loadInitParams ? null : parseRuntimeConfig();
       [state.initParams] = await Promise.all([
-        fetchInitParams(state.runtimeConfig.getInitParamsUrl),
+        location.loadInitParams
+          ? location.loadInitParams(surface)
+          : fetchInitParams(state.runtimeConfig.getInitParamsUrl),
         loadOrderSummarySettings(),
       ]);
+      const locationEnabled = location.isEnabledByInitParams
+        ? location.isEnabledByInitParams(state.initParams)
+        : isExpressCheckoutLocationEnabled(state.initParams, location.surface);
       // Switched off for this surface in the app configuration: stay hidden and idle.
-      if (!isExpressCheckoutLocationEnabled(state.initParams, location.surface)) {
+      if (!locationEnabled) {
         state.locationDisabled = true;
         hideExpressCheckout();
         return;
@@ -771,14 +846,14 @@ export function createExpressCheckout(surface) {
       return;
     }
     requestMissingCheckoutData();
-    if (!isStripeMethodOffered()) {
+    if (!isSurfaceAvailable(true) || location.isMountBlocked?.(surface)) {
       destroyExpressCheckout();
       clearPaymentStatus();
       hideExpressCheckout();
       return;
     }
     if (!primaryWallet.element) {
-      await ensureSelectedShippingOnCart();
+      await ensureCartShippingSelection();
       await mountExpressCheckout();
       return;
     }
@@ -788,7 +863,7 @@ export function createExpressCheckout(surface) {
       await mountExpressCheckout();
       return;
     }
-    await ensureSelectedShippingOnCart();
+    await ensureCartShippingSelection();
     const money = getWalletElementsAmount();
     if (money.currency !== state.currentCurrency) {
       destroyExpressCheckout();
@@ -855,6 +930,18 @@ export function createExpressCheckout(surface) {
     requestAnimationFrame(() => {
       synchronizeMountedElement();
     });
+  }
+
+  /**
+   * Remove the status message while no wallet attempt is active, for example a hint the
+   * shopper has acted on since.
+   * @returns {void}
+   */
+  function clearIdleStatus() {
+    if (state.modalOpen || state.confirmationInProgress) {
+      return;
+    }
+    clearPaymentStatus();
   }
 
   /**
@@ -960,5 +1047,7 @@ export function createExpressCheckout(surface) {
     renderStripePaymentMethod,
     handleStripePayment,
     validateStripePayment,
+    synchronize: synchronizeMountedElement,
+    clearStatus: clearIdleStatus,
   };
 }

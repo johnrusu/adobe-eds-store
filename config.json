@@ -5,6 +5,7 @@
       "commerce-endpoint": "https://adobe-enterprise2.developmentcloud.net/graphql",
       "commerce-catalog-bridge": true,
       "app-management-base-url": "https://890003-christostestappname-developmentpaas.adobeioruntime.net/api/v1/web/stripe",
+      "stripe-init-params-url": "https://890003-christostestappname-developmentpaas.adobeioruntime.net/api/v1/web/stripe/init-params",
       "headers": {
         "all": {
           "Store": "default"

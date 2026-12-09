@@ -4,6 +4,7 @@ import { createAddresses, isCompleteWalletAddress, toWalletAddress } from './add
 import { createCartWallets } from './wallets.js';
 import { createBillingForm } from './billing-form.js';
 import { createPhoneField } from './phone-field.js';
+import { isProductPageClaimed } from './page-claim.js';
 
 /**
  * Host settings of a cart surface, filled in when its block renders.
@@ -73,6 +74,8 @@ export function createCartLocation({ idPrefix, settings, surface }) {
     getValidationError: getMissingPhoneError,
     getFallbackPhone: getKnownPhone,
     isGated: () => false,
+    // A product page whose own Express Checkout loads or shows its wallets owns the page.
+    isMountBlocked: () => isProductPageClaimed(),
 
     /**
      * Ask the shopper for the billing address the wallet did not give.

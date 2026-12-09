@@ -27,6 +27,32 @@ import { createCheckoutState } from './checkout-state.js';
  *   default MESSAGES entries of the same keys on this surface.
  * @property {string} [surface] Surface name (an EXPRESS_CHECKOUT_SURFACE value) sent with
  *   the PaymentIntent request.
+ *
+ * Optional hooks of a location whose purchase is not in the cart when the wallets show
+ * (the product page). Without them the core needs a cart that offers Stripe.
+ * @property {function(ExpressCheckoutContext): boolean} [isAvailable] Whether the
+ *   wallets can be offered now; replaces the cart, checkout data and Stripe method check.
+ * @property {function(ExpressCheckoutContext): Promise<Object>} [loadInitParams] Load the
+ *   init-params response without the cart's Stripe method.
+ * @property {function(Object): boolean} [isEnabledByInitParams] Whether init-params
+ *   enables this location; replaces the Express Checkout locations check.
+ * @property {function(ExpressCheckoutContext): {amount: number, currency: string}}
+ *   [getWalletMoney] Wallet amount in Stripe minor units; replaces the cart total.
+ * @property {function(ExpressCheckoutContext): boolean} [isVirtualPurchase] Whether the
+ *   purchase needs no shipping; replaces the cart's virtual flag.
+ * @property {function(ExpressCheckoutContext): boolean} [showsCartLineItems] Whether the
+ *   cart's rows describe the wallet amount; no rows are shown when false.
+ * @property {function(ExpressCheckoutContext): void} [onWalletOpened] Called right after
+ *   a wallet click was resolved, for example to add the product to the cart.
+ * @property {function(ExpressCheckoutContext): Promise<string|null>} [prepareWalletEvent]
+ *   Awaited before a wallet shipping event; a message rejects the event.
+ * @property {function(ExpressCheckoutContext): Promise<string|null>} [prepareConfirmation]
+ *   Awaited first on confirm, before any ConfirmationToken; a message fails the payment.
+ * @property {string} [gateStatus] STATUS value of the message shown when a shopper clicks
+ *   the shut wallets; an error by default.
+ * @property {function(ExpressCheckoutContext): boolean} [isMountBlocked] Whether another
+ *   surface owns the page's wallets for now, such as the product page; the surface then
+ *   stays hidden.
  */
 
 /**

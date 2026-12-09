@@ -11,6 +11,7 @@ import * as pdpApi from '@dropins/storefront-pdp/api.js';
 import { render as pdpRendered } from '@dropins/storefront-pdp/render.js';
 import { render as wishlistRender } from '@dropins/storefront-wishlist/render.js';
 
+import { getConfigValue } from '@dropins/tools/lib/aem/configs.js';
 import { WishlistToggle } from '@dropins/storefront-wishlist/containers/WishlistToggle.js';
 import { WishlistAlert } from '@dropins/storefront-wishlist/containers/WishlistAlert.js';
 
@@ -32,11 +33,21 @@ import {
   fetchPlaceholders,
   getProductLink,
 } from '../../scripts/commerce.js';
+import { CONFIG_KEYS } from '../../scripts/constants.js';
+
+// Stripe Express Checkout under Add to Cart
+import { renderProductExpressCheckout } from '../express-checkout-product/express-checkout-product.js';
+import { showExpressCheckoutOrder } from '../express-checkout/show-placed-order.js';
 
 // Initializers
 import { IMAGES_SIZES } from '../../scripts/initializers/pdp.js';
 import '../../scripts/initializers/cart.js';
 import '../../scripts/initializers/wishlist.js';
+// Express Checkout: cart and payment data (checkout), order placement (order)
+// and the billing address form (account)
+import '../../scripts/initializers/checkout.js';
+import '../../scripts/initializers/order.js';
+import '../../scripts/initializers/account.js';
 
 const CART_ACTION_TIMEOUT = 15000;
 
@@ -178,6 +189,7 @@ export default async function decorate(block) {
             <div class="product-details__buttons__add-to-wishlist"></div>
           </div>
           <div class="product-details__add-to-cart-status" role="status" aria-live="polite"></div>
+          <div class="product-details__express-checkout"></div>
         </div>
         <div class="product-details__description"></div>
         <div class="product-details__attributes"></div>
@@ -212,6 +224,7 @@ export default async function decorate(block) {
   const $addToCartStatus = fragment.querySelector(
     '.product-details__add-to-cart-status',
   );
+  const $expressCheckout = fragment.querySelector('.product-details__express-checkout');
   const $description = fragment.querySelector('.product-details__description');
   const $attributes = fragment.querySelector('.product-details__attributes');
 
@@ -430,6 +443,12 @@ export default async function decorate(block) {
       }
     },
   })($addToCart);
+
+  // Express Checkout wallets (Link, PayPal, Apple Pay, ...) under Add to Cart
+  renderProductExpressCheckout($expressCheckout, {
+    initParamsUrl: getConfigValue(CONFIG_KEYS.STRIPE_INIT_PARAMS_URL),
+    onOrderPlaced: showExpressCheckoutOrder,
+  });
 
   // Lifecycle Events
   events.on(

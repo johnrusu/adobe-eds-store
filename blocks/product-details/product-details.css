@@ -125,6 +125,29 @@
   font: var(--type-details-caption-1-font);
 }
 
+/* Stripe Express Checkout under Add to Cart, as wide as the button row */
+.product-details__express-checkout {
+  grid-column: 1 / -1;
+}
+
+/* Hidden while the block shows no wallets */
+.product-details__express-checkout:not(:has(.stripe-express-checkout:not([hidden]))) {
+  display: none;
+}
+
+.product-details__express-checkout .stripe-express-checkout-heading {
+  color: var(--color-neutral-800);
+  font: var(--type-headline-2-strong-font);
+  letter-spacing: var(--type-headline-2-strong-letter-spacing);
+  margin: 0 0 var(--spacing-small);
+}
+
+/* Add to Cart is above the wallets and no card form follows on the product page.
+   As specific as the block's own rule plus the page, so it wins over it. */
+.product-details .product-details__express-checkout .stripe-express-checkout-separator {
+  display: none;
+}
+
 @keyframes product-details-spin {
   to {
     transform: rotate(360deg);

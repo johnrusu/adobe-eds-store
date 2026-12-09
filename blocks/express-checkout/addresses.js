@@ -272,10 +272,14 @@ export function createAddresses(ctx) {
   }
 
   /**
-   * Check whether either cart model identifies a virtual cart.
+   * Check whether either cart model identifies a virtual cart. A location whose purchase
+   * is not in the cart yet (the product page) decides it with isVirtualPurchase.
    * @returns {boolean}
    */
   function isVirtualCart() {
+    if (ctx.location.isVirtualPurchase) {
+      return ctx.location.isVirtualPurchase(ctx);
+    }
     return Boolean(state.checkoutData?.isVirtual || state.cartData?.isVirtual);
   }
 

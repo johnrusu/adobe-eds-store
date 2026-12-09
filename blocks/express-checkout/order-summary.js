@@ -179,6 +179,11 @@ export function createOrderSummary(ctx) {
    * @returns {Array<{name: string, amount: number}>} Rows matching Magento's total.
    */
   function getWalletLineItems() {
+    // The cart's rows would not add up to an amount that includes a purchase not yet
+    // in the cart (the product page before its add), so no rows are shown then.
+    if (ctx.location.showsCartLineItems && !ctx.location.showsCartLineItems(ctx)) {
+      return [];
+    }
     return buildOrderSummary(
       state.cartData,
       getSelectedShippingMethod(),

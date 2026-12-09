@@ -274,11 +274,13 @@ export function createShipping(ctx) {
   }
 
   /**
-   * Use Magento's total, including its calculated shipping, taxes, and discounts.
+   * Use Magento's total, including its calculated shipping, taxes, and discounts. A
+   * location that shows wallets before its purchase is in the cart (the product page)
+   * supplies its own amount.
    * @returns {{amount: number, currency: string}}
    */
   function getWalletElementsAmount() {
-    return getCartMoney();
+    return ctx.location.getWalletMoney ? ctx.location.getWalletMoney(ctx) : getCartMoney();
   }
 
   /**

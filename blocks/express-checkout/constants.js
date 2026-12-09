@@ -136,12 +136,77 @@ export const MINI_CART_ID_PREFIX = `${BLOCK_CLASS}-mini-cart-`;
 // both surfaces can be on one page
 export const CART_PAGE_ID_PREFIX = `${BLOCK_CLASS}-cart-`;
 
+// Prefix of the product page's wallet container IDs
+export const PRODUCT_PAGE_ID_PREFIX = `${BLOCK_CLASS}-product-`;
+
 // Surface names each surface sends to the payment-intent action, which saves them in the
 // PaymentIntent metadata (express_checkout_surface) so a payment shows where it was made
 export const EXPRESS_CHECKOUT_SURFACE = Object.freeze({
   CHECKOUT: 'checkout',
   CART: 'cart',
   MINI_CART: 'mini-cart',
+  PRODUCT: 'product',
+});
+
+// Product page settings
+export const PRODUCT_PAGE = Object.freeze({
+  // Commerce GraphQL product types the product page supports. Grouped, bundle and gift
+  // card products are left out.
+  SUPPORTED_TYPES: Object.freeze([
+    'SimpleProduct',
+    'VirtualProduct',
+    'DownloadableProduct',
+    'ConfigurableProduct',
+  ]),
+  // Product types that need no shipping
+  VIRTUAL_TYPES: Object.freeze(['VirtualProduct', 'DownloadableProduct']),
+  // URL parameter of the product page's edit mode, opened from the cart to change an item
+  EDIT_MODE_PARAM: 'itemUid',
+  // init-params query parameter that names the store view
+  STORE_CODE_PARAM: 'storeCode',
+  // Session storage key prefix of the cached init-params response, per store view
+  INIT_PARAMS_CACHE_KEY_PREFIX: 'stripe-express-checkout-init-params:',
+  // How long a wallet event waits for the checkout data of the new cart
+  CHECKOUT_DATA_WAIT_MS: 8000,
+  // Cart quantity that removes an item
+  REMOVE_QUANTITY: 0,
+  // Quantity used when the product page reports none
+  DEFAULT_QUANTITY: 1,
+});
+
+// Events of the product details Drop-in
+export const PDP_EVENTS = Object.freeze({
+  DATA: 'pdp/data',
+  VALUES: 'pdp/values',
+  VALID: 'pdp/valid',
+});
+
+// Product facts the product page Drop-in does not give: the product type, required
+// customizable options and download links sold separately (Commerce GraphQL).
+export const PRODUCT_REQUIREMENTS_QUERY = `query StripeExpressCheckoutProduct($sku: String!) {
+  products(filter: { sku: { eq: $sku } }) {
+    items {
+      __typename
+      sku
+      ... on CustomizableProductInterface {
+        options {
+          required
+        }
+      }
+      ... on DownloadableProduct {
+        links_purchased_separately
+      }
+    }
+  }
+}`;
+
+// Texts of the product page surface
+export const PRODUCT_MESSAGES = Object.freeze({
+  CHOOSE_OPTIONS: 'Please choose the product options, then pay with your wallet.',
+  PRODUCT_NOT_ADDED: 'The product could not be added to the cart. Please try again.',
+  CART_NOT_READY: 'The cart is not ready for payment yet. Please try again.',
+  STRIPE_NOT_OFFERED:
+    'Express Checkout is not available for this cart. Please continue to checkout.',
 });
 
 // Fields a cart surface requests from every wallet. PayPal is not asked for the phone:
@@ -194,7 +259,13 @@ export const EVENTS = Object.freeze({
 });
 
 /** Customer-facing copy and alert presentation. */
-export const STATUS = Object.freeze({ INFO: 'info', SUCCESS: 'success', ERROR: 'error' });
+export const STATUS = Object.freeze({
+  INFO: 'info',
+  SUCCESS: 'success',
+  ERROR: 'error',
+  // A hint before any payment, such as choosing the product options
+  NOTICE: 'notice',
+});
 
 /** Order-summary labels and Commerce tax-display values. */
 export const ORDER_SUMMARY = Object.freeze({
@@ -240,6 +311,11 @@ export const PAYMENT_STATUS = Object.freeze({
     heading: 'Payment failed',
     icon: 'PaymentError',
     type: 'error',
+  },
+  notice: {
+    heading: 'Before you pay',
+    icon: 'InfoFilled',
+    type: 'warning',
   },
 });
 
@@ -310,4 +386,8 @@ export const DIAGNOSTICS = Object.freeze({
   BILLING_FORM_FAILED: 'Unable to render the Express Checkout billing address form.',
   PHONE_SETTING_FAILED: 'Unable to read whether the store requires a phone number.',
   CHECKOUT_DATA_FAILED: 'Unable to load the checkout data of the cart.',
+  PRODUCT_QUERY_FAILED: 'Unable to read the product type and required options.',
+  PRODUCT_ADD_FAILED: 'Unable to add the product to the cart for Express Checkout.',
+  PRODUCT_REMOVE_FAILED: 'Unable to remove the replaced product items from the cart.',
+  INIT_PARAMS_CACHE_FAILED: 'Unable to use the session cache of the init-params response.',
 });

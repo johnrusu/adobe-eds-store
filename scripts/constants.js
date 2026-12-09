@@ -42,6 +42,9 @@ export const CONFIG_KEYS = Object.freeze({
   ADOBE_COMMERCE_OPTIMIZER: 'adobe-commerce-optimizer',
   COMMERCE_CATALOG_BRIDGE: 'commerce-catalog-bridge',
   ANALYTICS: 'analytics',
+  // URL of the Stripe App Builder init-params action, for the product page's Express
+  // Checkout, which may have no cart to read it from
+  STRIPE_INIT_PARAMS_URL: 'stripe-init-params-url',
 });
 
 /**

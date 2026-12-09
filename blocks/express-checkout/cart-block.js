@@ -2,6 +2,7 @@ import { createExpressCheckout } from './core.js';
 import { createExpressCheckoutContext } from './context.js';
 import { createCartLocation } from './cart-location.js';
 import { CHECKOUT_SELECTOR } from './constants.js';
+import { onProductPageClaimChanged } from './page-claim.js';
 
 /**
  * Create the Express Checkout of one cart surface (the cart page or the mini-cart). The
@@ -17,6 +18,10 @@ export function createCartSurfaceBlock(idPrefix, surfaceName) {
   const surface = createExpressCheckout(createExpressCheckoutContext(
     createCartLocation({ idPrefix, settings, surface: surfaceName }),
   ));
+  // Hide or show the wallets when a product page's Express Checkout claims or frees the page.
+  onProductPageClaimChanged(() => {
+    surface.synchronize();
+  });
 
   /**
    * Render Express Checkout through a host callback that puts its content on the page.
