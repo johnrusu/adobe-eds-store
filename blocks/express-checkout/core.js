@@ -69,17 +69,28 @@ function waitForConfirmationDisplay(delayMs) {
 }
 
 /**
- * Report a failure to Stripe when the wallet event supports it.
+ * Confirm events Stripe no longer accepts paymentFailed() for: their payment was
+ * submitted (a ConfirmationToken was created), or they were already reported as failed.
+ * Stripe allows either a submitted payment or one paymentFailed() call per confirm event.
+ * @type {WeakSet<Object>}
+ */
+const settledConfirmEvents = new WeakSet();
+
+/**
+ * Report a failure to Stripe when the wallet event supports it and is not settled.
+ * After the payment was submitted, the block's own status message is the only report.
  * @param {Object} event Stripe Express Checkout event.
  * @param {string} [reason] Stripe payment failure reason.
  * @returns {void}
  */
 function notifyPaymentFailure(event, reason = STRIPE.FAIL) {
-  if (typeof event?.paymentFailed === 'function') {
-    event.paymentFailed({
-      reason,
-    });
+  if (typeof event?.paymentFailed !== 'function' || settledConfirmEvents.has(event)) {
+    return;
   }
+  settledConfirmEvents.add(event);
+  event.paymentFailed({
+    reason,
+  });
 }
 
 /**
@@ -355,6 +366,8 @@ export function createExpressCheckout(surface) {
       notifyPaymentFailure(event, STRIPE.INVALID_PAYMENT_DATA);
       return null;
     }
+    // The payment is submitted: Stripe refuses a later paymentFailed() for this event.
+    settledConfirmEvents.add(event);
     return confirmationTokenResult.confirmationToken;
   }
 

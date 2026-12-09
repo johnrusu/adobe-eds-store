@@ -1274,7 +1274,9 @@ describe('stripe-express-checkout EDS block', () => {
     await getHandler(block, 'confirm')(event);
 
     expect(block.mocks.orderApi.placeOrder).not.toHaveBeenCalled();
-    expect(event.paymentFailed).toHaveBeenCalledWith({ reason: 'fail' });
+    // The payment method check runs after the token was created: Stripe takes no
+    // paymentFailed() for a submitted payment.
+    expect(event.paymentFailed).not.toHaveBeenCalled();
   });
 
   test('forwards the customer bearer token for a registered cart', async () => {

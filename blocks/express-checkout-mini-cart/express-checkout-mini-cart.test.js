@@ -390,7 +390,8 @@ describe('express-checkout-mini-cart EDS block', () => {
       expect.anything(),
     );
     expect(miniCart.stripeInstance.confirmPayment).not.toHaveBeenCalled();
-    expect(event.paymentFailed).toHaveBeenCalled();
+    // The billing check runs after the token was created: Stripe takes no paymentFailed().
+    expect(event.paymentFailed).not.toHaveBeenCalled();
     expect(miniCart.mocks.accountProvider.render).toHaveBeenCalledWith(
       miniCart.AddressForm,
       expect.objectContaining({
@@ -681,6 +682,10 @@ describe('express-checkout-mini-cart EDS block', () => {
       shippingAddresses: [commerceAddress()],
     }));
 
+    // Stripe throws an IntegrationError for paymentFailed() once the payment is submitted.
+    const refusedPaymentFailed = jest.fn(() => {
+      throw new Error('IntegrationError: Unexpected call to paymentFailed().');
+    });
     const event = await payWith(miniCart.wallet('googlePay'), {
       billingDetails: {
         ...walletAddress('Ada Lovelace', '1 Billing Street'),
@@ -689,9 +694,11 @@ describe('express-checkout-mini-cart EDS block', () => {
       },
       shippingAddress: walletAddress('Ada Lovelace', '2 Shipping Street'),
       shippingRate: { id: 'flatrate:flatrate' },
+      paymentFailed: refusedPaymentFailed,
     });
 
-    expect(event.paymentFailed).toHaveBeenCalled();
+    // The token was created before the cart writes, so the payment is already submitted.
+    expect(event.paymentFailed).not.toHaveBeenCalled();
     // The token is taken before the cart writes but never used for a payment.
     expect(miniCart.fetch).not.toHaveBeenCalledWith(
       'https://commerce-config.example/payment-intent',

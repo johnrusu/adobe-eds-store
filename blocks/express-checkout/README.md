@@ -398,6 +398,12 @@ wallet collects the shipping address for a physical cart; see the
   If the amount changes only after wallet authorization, the current attempt is
   failed and Elements is updated so the shopper can authorize the corrected
   total on the next attempt.
+- A failure is reported to the wallet with `paymentFailed()` only before the
+  ConfirmationToken is created, and at most once per `confirm` event. Stripe
+  accepts either a submitted payment or one `paymentFailed()` call per event and
+  throws an `IntegrationError` otherwise. After the token, which the cart
+  surfaces create before their cart writes, the block's status message is the
+  only report.
 - Cart totals and shipping rates are converted using Stripe's zero-, two-, or
   three-decimal currency rules before they are passed to Elements.
 
