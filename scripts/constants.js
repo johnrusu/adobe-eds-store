@@ -45,6 +45,8 @@ export const CONFIG_KEYS = Object.freeze({
   // URL of the Stripe App Builder init-params action, for the product page's Express
   // Checkout, which may have no cart to read it from
   STRIPE_INIT_PARAMS_URL: 'stripe-init-params-url',
+  // URL of the Stripe App Builder gift-wrap-clear action (see scripts/gift-wrap-clear.js)
+  STRIPE_GIFT_WRAP_CLEAR_URL: 'stripe-gift-wrap-clear-url',
 });
 
 /**
@@ -519,37 +521,21 @@ export const MAGENTO_COMPAT_FIELDS = Object.freeze({
 });
 
 /**
- * Commerce REST call that clears the order-level gift wrap id from the cart.
- * GraphQL `setGiftOptionsOnCart` with `gift_wrapping_id: null` leaves the id on the quote,
- * so Commerce keeps taxing the removed wrap (docs: gift-wrap-stale-tax-bug.md).
+ * Call of the Stripe App Builder `gift-wrap-clear` action, which clears the order-level gift
+ * wrap id from the cart. GraphQL `setGiftOptionsOnCart` with `gift_wrapping_id: null` leaves
+ * the id on the quote, so Commerce keeps taxing the removed wrap.
  * @type {Readonly<{
- *   GRAPHQL_SUFFIX_PATTERN: RegExp,
- *   REST_PATH_PREFIX: string,
- *   REST_VERSION_SEGMENT: string,
- *   GUEST_CARTS_SEGMENT: string,
- *   GIFT_MESSAGE_SEGMENT: string,
- *   PARAM_SENDER: string,
- *   PARAM_RECIPIENT: string,
- *   PARAM_MESSAGE: string,
- *   PARAM_GIFT_RECEIPT: string,
- *   PARAM_PRINTED_CARD: string,
- *   FLAG_ON: string,
- *   FLAG_OFF: string,
+ *   HEADER_CONTENT_TYPE: string,
+ *   HEADER_AUTHORIZATION: string,
+ *   JSON_CONTENT_TYPE: string,
+ *   BEARER_PREFIX: string,
  *   LOG_PREFIX: string,
  * }>}
  */
 export const GIFT_WRAP_CLEAR = Object.freeze({
-  GRAPHQL_SUFFIX_PATTERN: /\/graphql\/?$/,
-  REST_PATH_PREFIX: '/rest',
-  REST_VERSION_SEGMENT: 'V1',
-  GUEST_CARTS_SEGMENT: 'guest-carts',
-  GIFT_MESSAGE_SEGMENT: 'gift-message',
-  PARAM_SENDER: 'giftMessage[sender]',
-  PARAM_RECIPIENT: 'giftMessage[recipient]',
-  PARAM_MESSAGE: 'giftMessage[message]',
-  PARAM_GIFT_RECEIPT: 'giftMessage[extension_attributes][wrapping_allow_gift_receipt]',
-  PARAM_PRINTED_CARD: 'giftMessage[extension_attributes][wrapping_add_printed_card]',
-  FLAG_ON: '1',
-  FLAG_OFF: '0',
+  HEADER_CONTENT_TYPE: 'Content-Type',
+  HEADER_AUTHORIZATION: 'Authorization',
+  JSON_CONTENT_TYPE: 'application/json',
+  BEARER_PREFIX: 'Bearer ',
   LOG_PREFIX: '[gift-wrap-clear]',
 });

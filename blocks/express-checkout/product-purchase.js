@@ -79,13 +79,25 @@ export function createProductPurchase(ctx) {
   let pendingCartUpdate = null;
   /** @type {Set<function(Object): void>} Callbacks waiting for checkout data. */
   const checkoutDataWaiters = new Set();
+  /** @type {number} Counts the product page's writes to the cart. */
+  let cartVersion = 0;
+  /**
+   * @type {number} The cartVersion when checkout data of the surface's cart last arrived.
+   *   Lower than cartVersion while the checkout Drop-in has not refetched the cart since
+   *   the product page changed it.
+   */
+  let checkoutVersion = 0;
 
   /**
-   * Pass a checkout model to the callbacks waiting for one.
+   * Pass a checkout model to the callbacks waiting for one, and note that the checkout data
+   * of the cart is as recent as the product page's last write.
    * @param {Object} data Checkout Drop-in model.
    * @returns {void}
    */
   function notifyCheckoutData(data) {
+    if (data?.id && data.id === state.cartData?.id) {
+      checkoutVersion = cartVersion;
+    }
     checkoutDataWaiters.forEach((waiter) => waiter(data));
   }
   events.on(EVENTS.CHECKOUT_INITIALIZED, notifyCheckoutData);
@@ -140,12 +152,17 @@ export function createProductPurchase(ctx) {
   }
 
   /**
-   * Check whether a cart item has the selected options.
+   * Check whether a cart item has the selected options. Entered options (text fields)
+   * are not listed on cart items, so a selection with entered options never matches: it
+   * is added, and Commerce decides whether it joins a line (see addOrReplace).
    * @param {Object} item Cart Drop-in item.
    * @param {Object|null} values Configuration values.
    * @returns {boolean}
    */
   function hasSelectedOptions(item, values) {
+    if (values?.enteredOptions?.length) {
+      return false;
+    }
     const itemUids = getItemOptionUids(item);
     const selectedUids = [...(values?.optionsUIDs || [])].sort();
     return itemUids.length === selectedUids.length
@@ -306,6 +323,9 @@ export function createProductPurchase(ctx) {
       throw new Error(PRODUCT_MESSAGES.PRODUCT_NOT_ADDED);
     }
     state.cartData = cart;
+    // The checkout Drop-in refetches the changed cart on its own (cart/updated): its
+    // current data describes the cart before this write.
+    cartVersion += 1;
   }
 
   /**
@@ -329,10 +349,34 @@ export function createProductPurchase(ctx) {
   }
 
   /**
+   * Keep one item of the product with the selected quantity and remove the others, in one
+   * update. Nothing is sent when the cart already looks so.
+   * @param {Object} keptItem Item that holds the selection.
+   * @param {Object[]} items Items of the product.
+   * @param {number} quantity Selected quantity.
+   * @returns {Promise<void>}
+   */
+  async function keepOnly(keptItem, items, quantity) {
+    const changes = [
+      ...(keptItem.quantity !== quantity ? [{ uid: keptItem.uid, quantity }] : []),
+      ...items.filter((item) => item.uid !== keptItem.uid).map((item) => ({
+        uid: item.uid,
+        quantity: PRODUCT_PAGE.REMOVE_QUANTITY,
+      })),
+    ];
+    if (changes.length) {
+      applyCart(await cartApi.updateProductsFromCart(changes));
+    }
+  }
+
+  /**
    * Put the selection in the cart in place of the product's items. An item with the
    * selected options keeps its line and gets the selected quantity, and the other items
    * of the product are removed, in one update. Otherwise the selection is added first,
-   * and the product's items are removed only after the add succeeded.
+   * and the product's items are changed only after the add succeeded, from what the add
+   * did: when it made a new line, the earlier items are removed; when Commerce joined it
+   * to an earlier line (that line's quantity grew), that line keeps the selection with the
+   * selected quantity and the other earlier items are removed.
    * @param {Object} values Configuration values.
    * @returns {Promise<void>}
    */
@@ -341,16 +385,7 @@ export function createProductPurchase(ctx) {
     const items = getProductItems();
     const sameItem = items.find((item) => hasSelectedOptions(item, values));
     if (sameItem) {
-      const changes = [
-        ...(sameItem.quantity !== quantity ? [{ uid: sameItem.uid, quantity }] : []),
-        ...items.filter((item) => item !== sameItem).map((item) => ({
-          uid: item.uid,
-          quantity: PRODUCT_PAGE.REMOVE_QUANTITY,
-        })),
-      ];
-      if (changes.length) {
-        applyCart(await cartApi.updateProductsFromCart(changes));
-      }
+      await keepOnly(sameItem, items, quantity);
       return;
     }
     applyCart(await cartApi.addProductsToCart([{
@@ -359,22 +394,37 @@ export function createProductPurchase(ctx) {
       ...(values.optionsUIDs?.length ? { optionsUIDs: values.optionsUIDs } : {}),
       ...(values.enteredOptions?.length ? { enteredOptions: values.enteredOptions } : {}),
     }]));
+    const quantityBefore = new Map(items.map((item) => [item.uid, item.quantity]));
+    const joinedItem = getProductItems().find((item) => quantityBefore.has(item.uid)
+      && item.quantity > quantityBefore.get(item.uid));
+    if (joinedItem && !getProductItems().some((item) => !quantityBefore.has(item.uid))) {
+      try {
+        await keepOnly(joinedItem, getProductItems(), quantity);
+      } catch (error) {
+        // The wallet amount then differs from the cart total; the core's check stops it.
+        console.warn(DIAGNOSTICS.PRODUCT_REMOVE_FAILED, error);
+      }
+      return;
+    }
     await removeItems(items);
   }
 
   /**
-   * Start putting the selection in the cart, right after a wallet click.
+   * Start putting the selection in the cart, right after a wallet click. The update runs
+   * after the one of an earlier click and reads the selection and the cart only then, so
+   * two quick clicks never add the product twice. The chained promise never rejects.
    * @returns {void}
    */
   function startCartUpdate() {
-    const values = getValues();
-    pendingCartUpdate = addOrReplace(values).then(
-      () => null,
-      (error) => {
-        console.warn(DIAGNOSTICS.PRODUCT_ADD_FAILED, error);
-        return PRODUCT_MESSAGES.PRODUCT_NOT_ADDED;
-      },
-    );
+    pendingCartUpdate = (pendingCartUpdate || Promise.resolve())
+      .then(() => addOrReplace(getValues()))
+      .then(
+        () => null,
+        (error) => {
+          console.warn(DIAGNOSTICS.PRODUCT_ADD_FAILED, error);
+          return PRODUCT_MESSAGES.PRODUCT_NOT_ADDED;
+        },
+      );
   }
 
   /**
@@ -402,9 +452,12 @@ export function createProductPurchase(ctx) {
   }
 
   /**
-   * Make sure the checkout Drop-in has the data of the cart. On a first visit the cart is
-   * new, and the Drop-in started without it (see requestMissingCheckoutData in core.js).
-   * @returns {Promise<boolean>} Whether the checkout data of the cart is there.
+   * Make sure the checkout Drop-in has the data of the cart as the product page left it. On
+   * a first visit the cart is new, and the Drop-in started without it (see
+   * requestMissingCheckoutData in core.js): it is asked for it. After the product page
+   * changed a cart the Drop-in already had, the Drop-in refetches it on its own; its data
+   * from before the change is not used.
+   * @returns {Promise<boolean>} Whether the current checkout data of the cart is there.
    */
   async function ensureCheckoutData() {
     const cartId = state.cartData?.id;
@@ -412,7 +465,7 @@ export function createProductPurchase(ctx) {
       return false;
     }
     if (state.checkoutData?.id === cartId) {
-      return true;
+      return checkoutVersion === cartVersion || waitForCheckoutData(cartId);
     }
     const arrived = waitForCheckoutData(cartId);
     Promise.resolve(checkoutApi.initializeCheckout(state.cartData)).catch((error) => {

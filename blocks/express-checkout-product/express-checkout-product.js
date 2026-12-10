@@ -39,12 +39,17 @@ export function renderProductExpressCheckout(block, options = {}) {
   const purchase = useModule(ctx, createProductPurchase);
 
   /**
-   * Claim or free the page for the product's state, then refresh the wallets.
+   * Claim or free the page for the product's state, then refresh the wallets. A disabled
+   * location or a failed mount frees the page for the rest of the page view.
    * @returns {void}
    */
   function synchronizeProduct() {
     const availability = purchase.getAvailability();
-    if (ctx.state.locationDisabled || availability === 'unavailable') {
+    if (
+      ctx.state.locationDisabled
+      || ctx.state.mountFailed
+      || availability === 'unavailable'
+    ) {
       releaseProductPage();
     } else {
       claimProductPage();

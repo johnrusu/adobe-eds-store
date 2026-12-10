@@ -166,6 +166,9 @@ export const PRODUCT_PAGE = Object.freeze({
   STORE_CODE_PARAM: 'storeCode',
   // Session storage key prefix of the cached init-params response, per store view
   INIT_PARAMS_CACHE_KEY_PREFIX: 'stripe-express-checkout-init-params:',
+  // How long a cached init-params response is used: a change of the Stripe keys, of
+  // Enable Stripe or of the Express Checkout locations shows within this time
+  INIT_PARAMS_CACHE_TTL_MS: 10 * 60 * 1000,
   // How long a wallet event waits for the checkout data of the new cart
   CHECKOUT_DATA_WAIT_MS: 8000,
   // Cart quantity that removes an item

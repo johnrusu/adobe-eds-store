@@ -6,6 +6,7 @@
       "commerce-catalog-bridge": true,
       "app-management-base-url": "https://890003-christostestappname-developmentpaas.adobeioruntime.net/api/v1/web/stripe",
       "stripe-init-params-url": "https://890003-christostestappname-developmentpaas.adobeioruntime.net/api/v1/web/stripe/init-params",
+      "stripe-gift-wrap-clear-url": "https://890003-christostestappname-developmentpaas.adobeioruntime.net/api/v1/web/stripe/gift-wrap-clear",
       "headers": {
         "all": {
           "Store": "default"

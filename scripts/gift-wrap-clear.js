@@ -1,12 +1,14 @@
 /**
  * @file Workaround for a Commerce bug: after an order-level gift wrap is removed through
  * GraphQL (`setGiftOptionsOnCart` with `gift_wrapping_id: null`), the wrap id stays on the
- * quote and Commerce keeps taxing the wrap. The REST gift-message endpoint clears the id.
+ * quote and Commerce keeps taxing the wrap. Saving the gift message through the Commerce
+ * REST gift-message endpoint, without a wrap id, clears it.
  *
- * The REST call is sent with its parameters in the query string, with no body and no custom
- * header, so the browser sends it without a CORS preflight: Commerce answers 405 to a
- * preflight on its REST routes. The wrap id is left out of the call, which clears it; the
- * gift message, gift receipt and printed card of the cart are sent again so they are kept.
+ * Commerce answers 405 to a CORS preflight on its REST routes, so the storefront asks the
+ * Stripe App Builder `gift-wrap-clear` action, which makes the REST call server side. The
+ * gift options travel in a JSON body, never in a URL: guest carts by their id, a logged-in
+ * customer's cart with the customer token. The gift message, gift receipt and printed card
+ * of the cart are sent again so they are kept.
  */
 
 /** Internal modules */
@@ -40,57 +42,59 @@ export function isOrderWrapRemoved(previous, cart) {
 }
 
 /**
- * Builds the REST URL that clears the order-level wrap id and keeps the other gift options.
- * @param {object} options URL inputs.
- * @param {string} options.graphqlEndpoint Commerce core GraphQL endpoint (not the dev proxy).
+ * Builds the JSON body of the gift-wrap-clear action: the cart, the store view and the
+ * cart's gift options, which the action saves again without the wrap id.
+ * @param {object} options Body inputs.
  * @param {string} options.storeCode Store view code.
  * @param {object} options.cart Cart model of the cart drop-in.
- * @returns {string} The REST URL, with the gift options in its query string.
+ * @returns {object} The request body.
  */
-export function buildGiftWrapClearUrl({ graphqlEndpoint, storeCode, cart }) {
-  const base = graphqlEndpoint.replace(GIFT_WRAP_CLEAR.GRAPHQL_SUFFIX_PATTERN, '');
-  const path = [
-    GIFT_WRAP_CLEAR.REST_PATH_PREFIX,
-    encodeURIComponent(storeCode),
-    GIFT_WRAP_CLEAR.REST_VERSION_SEGMENT,
-    GIFT_WRAP_CLEAR.GUEST_CARTS_SEGMENT,
-    encodeURIComponent(cart.id),
-    GIFT_WRAP_CLEAR.GIFT_MESSAGE_SEGMENT,
-  ].join('/');
-  const flag = (value) => (value ? GIFT_WRAP_CLEAR.FLAG_ON : GIFT_WRAP_CLEAR.FLAG_OFF);
-  const query = new URLSearchParams({
-    [GIFT_WRAP_CLEAR.PARAM_SENDER]: cart.giftMessage?.senderName ?? '',
-    [GIFT_WRAP_CLEAR.PARAM_RECIPIENT]: cart.giftMessage?.recipientName ?? '',
-    [GIFT_WRAP_CLEAR.PARAM_MESSAGE]: cart.giftMessage?.message ?? '',
-    [GIFT_WRAP_CLEAR.PARAM_GIFT_RECEIPT]: flag(cart.giftReceiptIncluded),
-    [GIFT_WRAP_CLEAR.PARAM_PRINTED_CARD]: flag(cart.printedCardIncluded),
-  });
-  return `${base}${path}?${query}`;
+export function buildGiftWrapClearBody({ storeCode, cart }) {
+  return {
+    cartId: cart.id,
+    storeCode,
+    giftMessage: {
+      sender: cart.giftMessage?.senderName ?? '',
+      recipient: cart.giftMessage?.recipientName ?? '',
+      message: cart.giftMessage?.message ?? '',
+    },
+    giftReceiptIncluded: Boolean(cart.giftReceiptIncluded),
+    printedCardIncluded: Boolean(cart.printedCardIncluded),
+  };
 }
 
 /**
- * Clears the order-level wrap id of a cart through the Commerce REST gift-message endpoint.
+ * Clears the order-level wrap id of a cart through the Stripe App Builder action.
  * @param {object} options Call inputs.
- * @param {string} options.graphqlEndpoint Commerce core GraphQL endpoint (not the dev proxy).
+ * @param {string} options.actionUrl URL of the App Builder `gift-wrap-clear` action.
  * @param {string} options.storeCode Store view code.
  * @param {object} options.cart Cart model of the cart drop-in.
+ * @param {string|null} [options.customerToken] Token of a logged-in customer.
  * @param {typeof fetch} [options.fetchFn] Fetch implementation.
- * @returns {Promise<void>} Resolves when Commerce confirms the update.
- * @throws {Error} When the endpoint is missing or Commerce does not confirm the update.
+ * @returns {Promise<void>} Resolves when the action confirms the update.
+ * @throws {Error} When the action URL is missing or the update is not confirmed.
  */
 export async function clearOrderGiftWrap({
-  graphqlEndpoint,
+  actionUrl,
   storeCode,
   cart,
+  customerToken = null,
   fetchFn = fetch,
 }) {
-  if (!graphqlEndpoint) throw new Error('No Commerce endpoint is configured.');
-  const response = await fetchFn(
-    buildGiftWrapClearUrl({ graphqlEndpoint, storeCode, cart }),
-    { method: HTTP_METHODS.POST },
-  );
-  const confirmed = response.ok && (await response.json()) === true;
-  if (!confirmed) throw new Error(`Commerce answered ${response.status}.`);
+  if (!actionUrl) throw new Error('No gift-wrap-clear action URL is configured.');
+  const headers = { [GIFT_WRAP_CLEAR.HEADER_CONTENT_TYPE]: GIFT_WRAP_CLEAR.JSON_CONTENT_TYPE };
+  if (customerToken) {
+    headers[GIFT_WRAP_CLEAR.HEADER_AUTHORIZATION] = `${GIFT_WRAP_CLEAR.BEARER_PREFIX}${customerToken}`;
+  }
+  const response = await fetchFn(actionUrl, {
+    method: HTTP_METHODS.POST,
+    headers,
+    body: JSON.stringify(buildGiftWrapClearBody({ storeCode, cart })),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result?.cleared !== true) {
+    throw new Error(`The gift-wrap-clear action answered ${response.status}.`);
+  }
 }
 
 /**

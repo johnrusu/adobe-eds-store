@@ -69,11 +69,14 @@ async function openProductPage({
   valid = true,
   withMiniCart = false,
   cart = null,
+  prepare = null,
 } = {}) {
   const entries = withMiniCart
     ? { product: PRODUCT_ENTRY, miniCart: MINI_CART_ENTRY }
     : { product: PRODUCT_ENTRY };
   const page = loadSurfaces({ entries, initParams, search });
+  // For example, make init-params or Stripe fail before the block renders.
+  prepare?.(page);
   page.mocks.cartApi.fetchGraphQl.mockResolvedValue(facts);
   page.mocks.pdpApi.getProductConfigurationValues.mockImplementation(() => values);
   page.mocks.pdpApi.isProductConfigurationValid.mockImplementation(() => valid);
@@ -144,20 +147,56 @@ describe('express-checkout-product EDS block', () => {
     );
   });
 
-  test('reuses the init-params response of the browser session', async () => {
-    const page = loadSurfaces({ entries: { product: PRODUCT_ENTRY } });
-    page.sessionStore.set(
-      'stripe-express-checkout-init-params:default',
-      JSON.stringify(PRODUCT_INIT_PARAMS),
-    );
-    page.mocks.pdpApi.getProductConfigurationValues.mockImplementation(() => ({ sku: 'MB01', quantity: 1 }));
-    await page.events.emit('pdp/data', product());
-    page.entryExports.product.default(page.host, { initParamsUrl: INIT_PARAMS_URL });
-    await settle();
-    await settle();
+  describe('init-params cache', () => {
+    const CACHE_KEY = 'stripe-express-checkout-init-params:default';
+    const TEN_MINUTES = 10 * 60 * 1000;
 
-    expect(page.fetch).not.toHaveBeenCalled();
-    expect(productWallets(page).length).toBeGreaterThan(0);
+    /** Open a product page with a session cache entry. */
+    async function openWithCachedEntry(entry) {
+      const page = loadSurfaces({
+        entries: { product: PRODUCT_ENTRY },
+        initParams: PRODUCT_INIT_PARAMS,
+      });
+      page.sessionStore.set(CACHE_KEY, JSON.stringify(entry));
+      page.mocks.pdpApi.getProductConfigurationValues.mockImplementation(() => ({ sku: 'MB01', quantity: 1 }));
+      await page.events.emit('pdp/data', product());
+      page.entryExports.product.default(page.host, { initParamsUrl: INIT_PARAMS_URL });
+      await settle();
+      await settle();
+      return page;
+    }
+
+    test('reuses a response cached less than ten minutes ago', async () => {
+      const page = await openWithCachedEntry({
+        savedAt: Date.now() - TEN_MINUTES + 60000,
+        initParams: PRODUCT_INIT_PARAMS,
+      });
+
+      expect(page.fetch).not.toHaveBeenCalled();
+      expect(productWallets(page).length).toBeGreaterThan(0);
+    });
+
+    test.each([
+      ['older than ten minutes', { savedAt: Date.now() - TEN_MINUTES - 1000, initParams: PRODUCT_INIT_PARAMS }],
+      ['saved before the cache had a save time', PRODUCT_INIT_PARAMS],
+      ['saved in the future', { savedAt: Date.now() + TEN_MINUTES, initParams: PRODUCT_INIT_PARAMS }],
+    ])('loads init-params again when the cached response is %s', async (_label, entry) => {
+      const page = await openWithCachedEntry(entry);
+
+      expect(page.fetch).toHaveBeenCalledWith(`${INIT_PARAMS_URL}?storeCode=default`, expect.anything());
+      const saved = JSON.parse(page.sessionStore.get(CACHE_KEY));
+      expect(saved.initParams).toEqual(PRODUCT_INIT_PARAMS);
+      expect(Math.abs(Date.now() - saved.savedAt)).toBeLessThan(60000);
+    });
+
+    test('shows a location the merchant turned on, once the cached refusal expires', async () => {
+      const page = await openWithCachedEntry({
+        savedAt: Date.now() - TEN_MINUTES - 1000,
+        initParams: { ...PRODUCT_INIT_PARAMS, expressCheckout: { locations: ['cart'] } },
+      });
+
+      expect(productWallets(page).length).toBeGreaterThan(0);
+    });
   });
 
   test.each([
@@ -173,6 +212,71 @@ describe('express-checkout-product EDS block', () => {
 
     expect(productWallets(page)).toHaveLength(0);
     expect(page.walletIn(MINI_CART_PREFIX, 'paypal')).toBeDefined();
+  });
+
+  describe('after a failed mount', () => {
+    const PRODUCT_INIT_PARAMS_REQUEST = `${INIT_PARAMS_URL}?storeCode=default`;
+    const CACHE_KEY = 'stripe-express-checkout-init-params:default';
+
+    /** Requests of the product block's init-params. */
+    function productInitParamsRequests(page) {
+      return page.fetch.mock.calls.filter(([url]) => url === PRODUCT_INIT_PARAMS_REQUEST);
+    }
+
+    /** Run the product page events that synchronize the product block. */
+    async function changeSelection(page) {
+      await page.events.emit('pdp/values', { sku: 'MB01', quantity: 3 });
+      await page.events.emit('pdp/valid', true);
+      await page.events.emit('cart/data', cartModel(45, { items: [] }));
+    }
+
+    test('frees the page for good when init-params fails, and loads it once', async () => {
+      const page = await openProductPage({
+        withMiniCart: true,
+        cart: cartModel(45, { items: [] }),
+        prepare: ({ fetch }) => {
+          const answer = fetch.getMockImplementation();
+          fetch.mockImplementation(async (url, ...rest) => (url === PRODUCT_INIT_PARAMS_REQUEST
+            ? { ok: false, status: 500, json: async () => ({}) }
+            : answer(url, ...rest)));
+        },
+      });
+      const miniCartWallet = page.walletIn(MINI_CART_PREFIX, 'paypal');
+
+      expect(productWallets(page)).toHaveLength(0);
+      expect(miniCartWallet).toBeDefined();
+
+      await changeSelection(page);
+
+      expect(productInitParamsRequests(page)).toHaveLength(1);
+      expect(productWallets(page)).toHaveLength(0);
+      expect(miniCartWallet.element.destroy).not.toHaveBeenCalled();
+      expect(page.walletIn(MINI_CART_PREFIX, 'paypal')).toBe(miniCartWallet);
+    });
+
+    test('frees the page for good when Stripe fails, and drops the cached init-params', async () => {
+      const page = await openProductPage({
+        withMiniCart: true,
+        cart: cartModel(45, { items: [] }),
+        prepare: ({ stripeInstance }) => {
+          stripeInstance.elements.mockImplementationOnce(() => {
+            throw new Error('Stripe.js is blocked');
+          });
+        },
+      });
+      const miniCartWallet = page.walletIn(MINI_CART_PREFIX, 'paypal');
+
+      expect(productWallets(page)).toHaveLength(0);
+      expect(miniCartWallet).toBeDefined();
+      expect(page.sessionStore.has(CACHE_KEY)).toBe(false);
+
+      await changeSelection(page);
+
+      expect(productInitParamsRequests(page)).toHaveLength(1);
+      expect(productWallets(page)).toHaveLength(0);
+      expect(miniCartWallet.element.destroy).not.toHaveBeenCalled();
+      expect(page.walletIn(MINI_CART_PREFIX, 'paypal')).toBe(miniCartWallet);
+    });
   });
 
   test('keeps the mini-cart wallets hidden while the product wallets show', async () => {
@@ -306,6 +410,31 @@ describe('express-checkout-product EDS block', () => {
     expect(confirm.paymentFailed).not.toHaveBeenCalled();
   });
 
+  test('adds the product once when the shopper clicks again while the first add runs', async () => {
+    const page = await openProductPage();
+    const newCart = cartModel(45, { items: [productItem('item_1', 2)] });
+    let finishAdd;
+    page.mocks.cartApi.addProductsToCart.mockImplementation(() => new Promise((resolve) => {
+      finishAdd = () => resolve(newCart);
+    }));
+    const wallet = page.walletIn(PRODUCT_PREFIX, 'paypal');
+
+    await wallet.element.handlers.click(sheetEvent());
+    await settle();
+    await wallet.element.handlers.cancel?.({});
+    await wallet.element.handlers.click(sheetEvent());
+    await settle();
+    expect(page.mocks.cartApi.addProductsToCart).toHaveBeenCalledTimes(1);
+
+    finishAdd();
+    await settle();
+    await settle();
+
+    // The second click finds the selection in the cart: nothing more to add or change.
+    expect(page.mocks.cartApi.addProductsToCart).toHaveBeenCalledTimes(1);
+    expect(page.mocks.cartApi.updateProductsFromCart).not.toHaveBeenCalled();
+  });
+
   test('replaces every item of the product, adding the new selection first', async () => {
     const cart = cartModel(70, {
       items: [
@@ -355,6 +484,71 @@ describe('express-checkout-product EDS block', () => {
     expect(page.mocks.cartApi.updateProductsFromCart).toHaveBeenCalledWith([
       { uid: 'item_m', quantity: 3 },
       { uid: 'item_s', quantity: 0 },
+    ]);
+  });
+
+  test('keeps the line Commerce joined the selection to, instead of removing it', async () => {
+    // The page lists a customizable option the cart item does not show, so the selection
+    // seems new; Commerce joins it to item_m.
+    const cart = cartModel(70, {
+      items: [
+        productItem('item_s', 1, { Size: 'size-s' }),
+        productItem('item_m', 1, { Size: 'size-m' }),
+      ],
+    });
+    const page = await openProductPage({
+      cart,
+      values: { sku: 'MB01', quantity: 2, optionsUIDs: ['size-m', 'gift-box'] },
+    });
+    page.mocks.cartApi.addProductsToCart.mockResolvedValue(cartModel(120, {
+      items: [
+        productItem('item_s', 1, { Size: 'size-s' }),
+        productItem('item_m', 3, { Size: 'size-m' }),
+      ],
+    }));
+    page.mocks.cartApi.updateProductsFromCart.mockResolvedValue(cartModel(50, {
+      items: [productItem('item_m', 2, { Size: 'size-m' })],
+    }));
+
+    await page.walletIn(PRODUCT_PREFIX, 'paypal').element.handlers.click(sheetEvent());
+    await settle();
+
+    expect(page.mocks.cartApi.updateProductsFromCart).toHaveBeenCalledTimes(1);
+    expect(page.mocks.cartApi.updateProductsFromCart).toHaveBeenCalledWith([
+      { uid: 'item_m', quantity: 2 },
+      { uid: 'item_s', quantity: 0 },
+    ]);
+  });
+
+  test('adds a selection with entered options, and removes the earlier line once a new line exists', async () => {
+    const cart = cartModel(45, { items: [productItem('item_m', 1, { Size: 'size-m' })] });
+    const enteredOptions = [{ uid: 'engraving', value: 'Ana' }];
+    const page = await openProductPage({
+      cart,
+      values: {
+        sku: 'MB01', quantity: 1, optionsUIDs: ['size-m'], enteredOptions,
+      },
+    });
+    page.mocks.cartApi.addProductsToCart.mockResolvedValue(cartModel(70, {
+      items: [
+        productItem('item_m', 1, { Size: 'size-m' }),
+        productItem('item_m_engraved', 1, { Size: 'size-m' }),
+      ],
+    }));
+    page.mocks.cartApi.updateProductsFromCart.mockResolvedValue(cartModel(45, {
+      items: [productItem('item_m_engraved', 1, { Size: 'size-m' })],
+    }));
+
+    await page.walletIn(PRODUCT_PREFIX, 'paypal').element.handlers.click(sheetEvent());
+    await settle();
+
+    expect(page.mocks.cartApi.addProductsToCart).toHaveBeenCalledWith([
+      {
+        sku: 'MB01', quantity: 1, optionsUIDs: ['size-m'], enteredOptions,
+      },
+    ]);
+    expect(page.mocks.cartApi.updateProductsFromCart).toHaveBeenCalledWith([
+      { uid: 'item_m', quantity: 0 },
     ]);
   });
 
@@ -422,6 +616,33 @@ describe('express-checkout-product EDS block', () => {
         description: 'The product could not be added to the cart. Please try again.',
       }),
     );
+  });
+
+  test('waits for the checkout data of the changed cart before it checks Stripe', async () => {
+    // The cart and its checkout data, offering Stripe, exist before the click.
+    const page = await openProductPage({ cart: cartModel(45, { items: [] }) });
+    page.mocks.cartApi.addProductsToCart.mockResolvedValue(
+      cartModel(95, { items: [productItem('item_1', 2)] }),
+    );
+    const wallet = page.walletIn(PRODUCT_PREFIX, 'paypal');
+
+    await wallet.element.handlers.click(sheetEvent());
+    await settle();
+    const confirm = sheetEvent(confirmPayload());
+    const confirmation = wallet.element.handlers.confirm(confirm);
+    await settle();
+    expect(page.stripeInstance.createConfirmationToken).not.toHaveBeenCalled();
+
+    // The checkout Drop-in refetches the changed cart: it no longer offers Stripe.
+    await page.events.emit('checkout/updated', checkoutModel({
+      id: 'cart_1',
+      availablePaymentMethods: [{ code: 'checkmo' }],
+    }));
+    await confirmation;
+    await settle();
+
+    expect(confirm.paymentFailed).toHaveBeenCalledWith({ reason: 'fail' });
+    expect(page.stripeInstance.createConfirmationToken).not.toHaveBeenCalled();
   });
 
   test('fails the payment before any ConfirmationToken when the new cart does not offer Stripe', async () => {

@@ -32,6 +32,11 @@ export function createCheckoutState() {
     initParams: null,
     /** @type {boolean} The merchant switched Express Checkout off for this surface. */
     locationDisabled: false,
+    /**
+     * @type {boolean} Mounting failed on a location that stops after one failure (see
+     *   onMountFailed); no new mount is tried in this page view.
+     */
+    mountFailed: false,
     /** @type {Object|null} Action URLs supplied by the Commerce payment method. */
     runtimeConfig: null,
     /** @type {Object|null} Commerce tax-display settings used for wallet line items. */

@@ -24,14 +24,19 @@ import { getSelectedStoreView } from '../stripe-shared/stripe-helpers.js';
  */
 
 /**
- * Read the init-params response cached for a store view in this browser session.
+ * Read the init-params response cached for a store view in this browser session. An entry
+ * older than PRODUCT_PAGE.INIT_PARAMS_CACHE_TTL_MS, or without its save time, is not used.
  * @param {string} key Session storage key.
  * @returns {Object|null}
  */
 function readCachedInitParams(key) {
   try {
-    const cached = window.sessionStorage.getItem(key);
-    return cached ? JSON.parse(cached) : null;
+    const cached = JSON.parse(window.sessionStorage.getItem(key) || 'null');
+    const age = Date.now() - Number(cached?.savedAt);
+    if (!cached?.initParams || !(age >= 0 && age < PRODUCT_PAGE.INIT_PARAMS_CACHE_TTL_MS)) {
+      return null;
+    }
+    return cached.initParams;
   } catch (error) {
     console.warn(DIAGNOSTICS.INIT_PARAMS_CACHE_FAILED, error);
     return null;
@@ -39,17 +44,39 @@ function readCachedInitParams(key) {
 }
 
 /**
- * Cache an init-params response for a store view in this browser session.
+ * Cache an init-params response for a store view in this browser session, with its save
+ * time.
  * @param {string} key Session storage key.
  * @param {Object} initParams init-params response.
  * @returns {void}
  */
 function writeCachedInitParams(key, initParams) {
   try {
-    window.sessionStorage.setItem(key, JSON.stringify(initParams));
+    window.sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), initParams }));
   } catch (error) {
     console.warn(DIAGNOSTICS.INIT_PARAMS_CACHE_FAILED, error);
   }
+}
+
+/**
+ * Remove the cached init-params response of a store view.
+ * @param {string} key Session storage key.
+ * @returns {void}
+ */
+function removeCachedInitParams(key) {
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch (error) {
+    console.warn(DIAGNOSTICS.INIT_PARAMS_CACHE_FAILED, error);
+  }
+}
+
+/**
+ * Session storage key of the init-params response of the selected store view.
+ * @returns {string}
+ */
+function getInitParamsCacheKey() {
+  return `${PRODUCT_PAGE.INIT_PARAMS_CACHE_KEY_PREFIX}${getSelectedStoreView()}`;
 }
 
 /**
@@ -110,29 +137,39 @@ export function createProductLocation({ settings }) {
     isAvailable: (ctx) => purchase(ctx).getAvailability() === 'available',
 
     /**
-     * Load init-params for the store view, once per browser session. A failure frees the
-     * page for the cart surfaces.
+     * Load init-params for the store view, reusing a response cached in this browser
+     * session for up to PRODUCT_PAGE.INIT_PARAMS_CACHE_TTL_MS. A failure fails the mount
+     * (see onMountFailed).
      * @param {import('./context.js').ExpressCheckoutContext} _ctx Surface context.
      * @returns {Promise<Object>}
      */
     async loadInitParams(_ctx) {
-      const storeCode = getSelectedStoreView();
-      const cacheKey = `${PRODUCT_PAGE.INIT_PARAMS_CACHE_KEY_PREFIX}${storeCode}`;
+      const cacheKey = getInitParamsCacheKey();
       const cached = readCachedInitParams(cacheKey);
       if (cached) {
         return cached;
       }
-      try {
-        if (!settings.initParamsUrl) {
-          throw new Error(MESSAGES.INIT_UNAVAILABLE);
-        }
-        const initParams = await fetchInitParams(withStoreCode(settings.initParamsUrl, storeCode));
-        writeCachedInitParams(cacheKey, initParams);
-        return initParams;
-      } catch (error) {
-        releaseProductPage();
-        throw error;
+      if (!settings.initParamsUrl) {
+        throw new Error(MESSAGES.INIT_UNAVAILABLE);
       }
+      const initParams = await fetchInitParams(
+        withStoreCode(settings.initParamsUrl, getSelectedStoreView()),
+      );
+      writeCachedInitParams(cacheKey, initParams);
+      return initParams;
+    },
+
+    /**
+     * Stop after a failed mount: free the page for the cart surfaces for the rest of the
+     * page view, and drop the cached init-params response, so the next page view loads a
+     * fresh one.
+     * @param {import('./context.js').ExpressCheckoutContext} ctx Surface context.
+     * @returns {void}
+     */
+    onMountFailed(ctx) {
+      ctx.state.mountFailed = true;
+      removeCachedInitParams(getInitParamsCacheKey());
+      releaseProductPage();
     },
 
     /**

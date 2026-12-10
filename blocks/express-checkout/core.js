@@ -725,6 +725,7 @@ export function createExpressCheckout(surface) {
     if (
       state.mountInProgress
       || state.locationDisabled
+      || state.mountFailed
       || primaryWallet.element
       || !primaryWallet.container
       || !isSurfaceAvailable()
@@ -795,6 +796,8 @@ export function createExpressCheckout(surface) {
     } catch (error) {
       console.warn(DIAGNOSTICS.ELEMENT_INIT_FAILED, error);
       hideExpressCheckout(false);
+      // For example, the product page stops claiming the page for its wallets.
+      location.onMountFailed?.(surface);
       await setPaymentStatus(messages.UNAVAILABLE, STATUS.ERROR);
     } finally {
       state.mountInProgress = false;
@@ -835,6 +838,7 @@ export function createExpressCheckout(surface) {
     if (
       !primaryWallet.container
       || state.locationDisabled
+      || state.mountFailed
       || state.modalOpen
       || state.confirmationInProgress
     ) {

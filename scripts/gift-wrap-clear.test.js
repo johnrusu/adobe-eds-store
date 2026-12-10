@@ -13,9 +13,9 @@ function readSource(fileName) {
 
 /** Loads the module with its constants into a sandbox and returns its exports. */
 function loadModule() {
-  const sandbox = { URLSearchParams, console: { warn: jest.fn() } };
+  const sandbox = { console: { warn: jest.fn() } };
   vm.runInNewContext(
-    `${readSource('constants.js')}\n${readSource('gift-wrap-clear.js')}\nthis.exports = { selectedOrderWrapUid, isOrderWrapRemoved, buildGiftWrapClearUrl, clearOrderGiftWrap, createGiftWrapClearWatcher };`,
+    `${readSource('constants.js')}\n${readSource('gift-wrap-clear.js')}\nthis.exports = { selectedOrderWrapUid, isOrderWrapRemoved, buildGiftWrapClearBody, clearOrderGiftWrap, createGiftWrapClearWatcher };`,
     sandbox,
   );
   return { ...sandbox.exports, warn: sandbox.console.warn };
@@ -24,13 +24,13 @@ function loadModule() {
 const {
   selectedOrderWrapUid,
   isOrderWrapRemoved,
-  buildGiftWrapClearUrl,
+  buildGiftWrapClearBody,
   clearOrderGiftWrap,
   createGiftWrapClearWatcher,
   warn,
 } = loadModule();
 
-const ENDPOINT = 'https://commerce.example.com/graphql';
+const ACTION_URL = 'https://runtime.example/api/v1/web/stripe/gift-wrap-clear';
 
 /** Builds a cart model with one available wrap, selected or not. */
 const cartModel = (selected, overrides = {}) => ({
@@ -82,65 +82,68 @@ describe('isOrderWrapRemoved', () => {
   });
 });
 
-describe('buildGiftWrapClearUrl', () => {
-  test('targets the guest gift-message route of the store and leaves the wrap id out', () => {
-    const url = new URL(buildGiftWrapClearUrl({
-      graphqlEndpoint: ENDPOINT,
+describe('buildGiftWrapClearBody', () => {
+  test('names the cart and store and sends empty gift options when the cart has none', () => {
+    expect(buildGiftWrapClearBody({ storeCode: 'default', cart: cartModel(false) })).toEqual({
+      cartId: 'cart-1',
       storeCode: 'default',
-      cart: cartModel(false),
-    }));
-    expect(`${url.origin}${url.pathname}`)
-      .toBe('https://commerce.example.com/rest/default/V1/guest-carts/cart-1/gift-message');
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      'giftMessage[sender]': '',
-      'giftMessage[recipient]': '',
-      'giftMessage[message]': '',
-      'giftMessage[extension_attributes][wrapping_allow_gift_receipt]': '0',
-      'giftMessage[extension_attributes][wrapping_add_printed_card]': '0',
+      giftMessage: { sender: '', recipient: '', message: '' },
+      giftReceiptIncluded: false,
+      printedCardIncluded: false,
     });
   });
 
   test('keeps the gift message, gift receipt and printed card of the cart', () => {
-    const url = new URL(buildGiftWrapClearUrl({
-      graphqlEndpoint: `${ENDPOINT}/`,
+    const body = buildGiftWrapClearBody({
       storeCode: 'de_store',
       cart: cartModel(false, {
         giftReceiptIncluded: true,
         printedCardIncluded: true,
         giftMessage: { senderName: 'Ana', recipientName: 'Bo', message: 'Happy & merry' },
       }),
-    }));
-    expect(url.pathname).toBe('/rest/de_store/V1/guest-carts/cart-1/gift-message');
-    expect(url.searchParams.get('giftMessage[sender]')).toBe('Ana');
-    expect(url.searchParams.get('giftMessage[recipient]')).toBe('Bo');
-    expect(url.searchParams.get('giftMessage[message]')).toBe('Happy & merry');
-    expect(url.searchParams.get('giftMessage[extension_attributes][wrapping_allow_gift_receipt]')).toBe('1');
-    expect(url.searchParams.get('giftMessage[extension_attributes][wrapping_add_printed_card]')).toBe('1');
+    });
+    expect(body.storeCode).toBe('de_store');
+    expect(body.giftMessage).toEqual({ sender: 'Ana', recipient: 'Bo', message: 'Happy & merry' });
+    expect(body.giftReceiptIncluded).toBe(true);
+    expect(body.printedCardIncluded).toBe(true);
   });
 });
 
 describe('clearOrderGiftWrap', () => {
-  const inputs = { graphqlEndpoint: ENDPOINT, storeCode: 'default', cart: cartModel(false) };
+  const cart = cartModel(false, {
+    giftMessage: { senderName: 'Ana', recipientName: 'Bo', message: 'Happy & merry' },
+  });
+  const inputs = { actionUrl: ACTION_URL, storeCode: 'default', cart };
 
-  test('posts with no body and no header, so the browser sends no preflight', async () => {
-    const fetchFn = jest.fn(async () => response(200, true));
+  test('posts the gift options to the action as JSON, never in the URL', async () => {
+    const fetchFn = jest.fn(async () => response(200, { cleared: true }));
     await clearOrderGiftWrap({ ...inputs, fetchFn });
     expect(fetchFn).toHaveBeenCalledTimes(1);
-    expect(fetchFn.mock.calls[0][0]).toBe(buildGiftWrapClearUrl(inputs));
-    expect(fetchFn.mock.calls[0][1]).toEqual({ method: 'POST' });
+    const [url, init] = fetchFn.mock.calls[0];
+    expect(url).toBe(ACTION_URL);
+    expect(init.method).toBe('POST');
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(JSON.parse(init.body)).toEqual(buildGiftWrapClearBody({ storeCode: 'default', cart }));
   });
 
-  test('throws when Commerce refuses or does not confirm', async () => {
-    await expect(clearOrderGiftWrap({ ...inputs, fetchFn: async () => response(400, { message: 'no' }) }))
-      .rejects.toThrow('Commerce answered 400.');
-    await expect(clearOrderGiftWrap({ ...inputs, fetchFn: async () => response(200, false) }))
-      .rejects.toThrow('Commerce answered 200.');
+  test('sends the token of a logged-in customer', async () => {
+    const fetchFn = jest.fn(async () => response(200, { cleared: true }));
+    await clearOrderGiftWrap({ ...inputs, customerToken: 'customer-1', fetchFn });
+    expect(fetchFn.mock.calls[0][1].headers.Authorization).toBe('Bearer customer-1');
   });
 
-  test('throws without an endpoint and sends nothing', async () => {
+  test('throws when the action refuses or does not confirm', async () => {
+    await expect(clearOrderGiftWrap({ ...inputs, fetchFn: async () => response(404, { error: 'no' }) }))
+      .rejects.toThrow('The gift-wrap-clear action answered 404.');
+    const unconfirmed = async () => response(200, { cleared: false });
+    await expect(clearOrderGiftWrap({ ...inputs, fetchFn: unconfirmed }))
+      .rejects.toThrow('The gift-wrap-clear action answered 200.');
+  });
+
+  test('throws without an action URL and sends nothing', async () => {
     const fetchFn = jest.fn();
-    await expect(clearOrderGiftWrap({ ...inputs, graphqlEndpoint: undefined, fetchFn }))
-      .rejects.toThrow('No Commerce endpoint is configured.');
+    await expect(clearOrderGiftWrap({ ...inputs, actionUrl: undefined, fetchFn }))
+      .rejects.toThrow('No gift-wrap-clear action URL is configured.');
     expect(fetchFn).not.toHaveBeenCalled();
   });
 });

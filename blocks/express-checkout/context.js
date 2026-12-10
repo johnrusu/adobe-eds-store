@@ -50,6 +50,9 @@ import { createCheckoutState } from './checkout-state.js';
  *   Awaited first on confirm, before any ConfirmationToken; a message fails the payment.
  * @property {string} [gateStatus] STATUS value of the message shown when a shopper clicks
  *   the shut wallets; an error by default.
+ * @property {function(ExpressCheckoutContext): void} [onMountFailed] Called when mounting
+ *   failed, for example because init-params or Stripe.js could not be loaded. Without it
+ *   the surface tries to mount again on its next synchronization.
  * @property {function(ExpressCheckoutContext): boolean} [isMountBlocked] Whether another
  *   surface owns the page's wallets for now, such as the product page; the surface then
  *   stays hidden.
