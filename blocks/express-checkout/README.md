@@ -104,8 +104,8 @@ once per surface. Functions that read no state are plain exports.
   `loadStripeJs` from `../stripe-shared/stripe-helpers.js`.
 - `checkout-addresses.js` matches cart addresses against the customer's saved
   addresses so order placement reuses them instead of creating duplicates.
-- `checkout-view.js` controls inline alerts, wallet visibility, the checkout
-  blocking overlay, and the progress overlay and mini-cart lock of the cart surfaces.
+- `checkout-view.js` controls inline alerts, wallet visibility, the progress overlay
+  of every surface, the checkout's `aria-busy` state and the mini-cart lock.
 - `checkout-state.js` creates the runtime state of a surface (`createCheckoutState`)
   and exports the checkout-page surface's state as `state`, with the same page
   lifetime as before.
@@ -243,7 +243,7 @@ Amazon between Link and the other wallets while preserving its shipping policy.
 Do not replace the `oope_stripe` payment-method slot. That slot continues to
 render the regular Stripe Payment Element and use the normal Place Order button.
 The Express Checkout `confirm` event owns only the wallet attempt and calls the
-Order Drop-in after that payment succeeds. Its blocking overlay prevents the
+Order Drop-in after that payment succeeds. Its progress overlay prevents the
 normal Place Order button from being used during the wallet attempt.
 
 Before order placement, the block updates the Checkout Drop-in's selected
@@ -444,11 +444,17 @@ CORS, but it does not replace HTTPS or Stripe domain registration.
 The `click` callback blocks the page until the wallet attempt ends; `cancel` and
 `escape` remove the block when confirmation is not in progress.
 
-- Checkout page: a blocking overlay on the checkout form, with `aria-busy`.
-- Cart page and mini-cart: a full-screen overlay (`.stripe-express-checkout-busy`)
-  with a spinner and the current step, above the whole page and the mini-cart. When
-  the wallets are in the mini-cart, the mini-cart panel is also `inert` and
-  `aria-busy`. The overlay stops `pointerdown`, `mousedown` and `click` from
+Every surface shows the same full-screen overlay (`.stripe-express-checkout-busy`)
+with a spinner and the current step, above the whole page and the mini-cart. When the
+payment is confirmed, the spinner becomes a check and the title "Payment successful".
+The overlay is removed when the attempt ends: payment failure, cancel, or after the
+order is placed.
+
+- Checkout page: the checkout element also gets `aria-busy`. The element marked is
+  the one cleared, even after the order confirmation has replaced the checkout's
+  content, wallets included.
+- Cart page and mini-cart: when the wallets are in the mini-cart, the mini-cart panel
+  is also `inert` and `aria-busy`. The overlay stops `pointerdown`, `mousedown` and `click` from
   propagating (`BUSY_OVERLAY_CAPTURED_EVENTS`), so the page does not take a click on
   it as a click outside the open mini-cart and close it.
 

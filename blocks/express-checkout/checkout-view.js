@@ -9,7 +9,6 @@ import {
   DIAGNOSTICS,
   CHECKOUT_SELECTOR,
   MINI_CART_PANEL_SELECTOR,
-  BLOCKED_CLASS,
   STATUS_PROCESSING_CLASS,
   STATUS_SUCCESS_CLASS,
   STATUS_SPINNER_CLASS,
@@ -84,14 +83,14 @@ export function createCheckoutView(ctx) {
   /** @type {Element|null} Mini-cart panel locked while a wallet attempt is active. */
   let lockedPanel = null;
   /**
-   * Checkout element blocked while a wallet attempt is active. The checkout success view
-   * replaces the checkout's children, wallets included, so the element to unblock cannot be
+   * Checkout element marked busy while a wallet attempt is active. The checkout success view
+   * replaces the checkout's children, wallets included, so the element to clear cannot be
    * found again from the wallet container once the order is placed.
    * @type {Element|null}
    */
-  let blockedTarget = null;
-  /** Cart surfaces cover the whole page while a wallet pays; the checkout page covers its form. */
-  const usesBusyOverlay = Boolean(ctx.location?.walletOwnsAddresses);
+  let busyTarget = null;
+  /** Cart surfaces lock their own controls; the checkout page marks its checkout busy. */
+  const ownsCartControls = Boolean(ctx.location?.walletOwnsAddresses);
   /**
    * Overlay shown while a wallet pays.
    * @type {{root: Element, title: Element, message: Element}|null}
@@ -145,7 +144,7 @@ export function createCheckoutView(ctx) {
   }
 
   /**
-   * Find the checkout surface covered while a wallet attempt is active.
+   * Find the checkout surface marked busy while a wallet attempt is active.
    * @returns {Element}
    */
   function getBlockingTarget() {
@@ -199,7 +198,7 @@ export function createCheckoutView(ctx) {
   }
 
   /**
-   * Show or remove the full-screen overlay of a cart surface. It sits above the whole page,
+   * Show or remove the full-screen overlay of a surface. It sits above the whole page,
    * the cart menu included, so nothing under it can be clicked, and shows the progress until
    * the payment ends. Its clicks stop at the overlay, so the page does not take them as a
    * click outside the open mini-cart and close it.
@@ -240,34 +239,37 @@ export function createCheckoutView(ctx) {
   }
 
   /**
-   * Block the page while a wallet attempt is active: a full-screen overlay on a cart
-   * surface, which also locks the mini-cart panel when the wallets are in it, and the
-   * checkout overlay with its accessible busy state on the checkout page. The element
-   * blocked earlier is the one unblocked, even when the wallet container has left the page.
+   * Mark the checkout busy for assistive technology while a wallet attempt is active. The
+   * element marked earlier is the one cleared, even when the wallet container has left the
+   * page.
+   * @param {boolean} busy Whether a wallet attempt is active.
+   * @returns {void}
+   */
+  function setCheckoutBusy(busy) {
+    if (busyTarget && (!busy || busyTarget !== getBlockingTarget())) {
+      busyTarget.removeAttribute(ARIA.BUSY);
+      busyTarget = null;
+    }
+    if (busy) {
+      busyTarget = getBlockingTarget();
+      busyTarget?.setAttribute(ARIA.BUSY, ARIA.TRUE);
+    }
+  }
+
+  /**
+   * Block the page while a wallet attempt is active: every surface shows the full-screen
+   * overlay with the current step. A cart surface also locks the mini-cart panel when the
+   * wallets are in it; the checkout page marks its checkout busy.
    * @param {boolean} blocked Whether to block checkout interaction.
    * @returns {void}
    */
   function setCheckoutBlocked(blocked) {
-    if (usesBusyOverlay) {
+    if (ownsCartControls) {
       setMiniCartPanelLocked(blocked);
-      setBusyOverlayShown(blocked);
-      return;
-    }
-    const target = blocked ? getBlockingTarget() : blockedTarget;
-    if (blocked && blockedTarget && blockedTarget !== target) {
-      blockedTarget.classList.remove(BLOCKED_CLASS);
-      blockedTarget.removeAttribute(ARIA.BUSY);
-    }
-    blockedTarget = blocked ? target || null : null;
-    if (!target) {
-      return;
-    }
-    target.classList.toggle(BLOCKED_CLASS, blocked);
-    if (blocked) {
-      target.setAttribute(ARIA.BUSY, ARIA.TRUE);
     } else {
-      target.removeAttribute(ARIA.BUSY);
+      setCheckoutBusy(blocked);
     }
+    setBusyOverlayShown(blocked);
   }
 
   /**

@@ -79,8 +79,6 @@ export const BLOCK_CLASS = 'stripe-express-checkout';
 // Prefix of a wallet's container ID and class: the prefix plus a WALLET_NAMES value
 export const WALLET_CONTAINER_PREFIX = `${BLOCK_CLASS}-`;
 
-export const BLOCKED_CLASS = 'stripe-express-checkout-blocked';
-
 export const HIDDEN_CLASS = 'stripe-express-checkout-hidden';
 
 export const LOADING_CLASS = 'stripe-express-checkout-loading';
@@ -90,7 +88,7 @@ export const HEADING_CLASS = 'stripe-express-checkout-heading';
 export const STATUS_CLASS = 'stripe-express-checkout-status';
 
 /**
- * Full-screen overlay of a cart surface (cart page, mini-cart) while a wallet pays: the
+ * Full-screen overlay of every surface while a wallet pays: the
  * backdrop, its card, the spinner and the card's two lines of text.
  */
 export const BUSY_OVERLAY_CLASS = 'stripe-express-checkout-busy';

@@ -1337,7 +1337,8 @@ describe('stripe-express-checkout EDS block', () => {
     expect(handleShippingValidation).toHaveBeenCalledTimes(1);
     expect(clickEvent.reject).toHaveBeenCalledTimes(1);
     expect(clickEvent.resolve).not.toHaveBeenCalled();
-    expect(block.checkoutRoot.className).not.toContain('stripe-express-checkout-blocked');
+    expect(block.document.querySelector('.stripe-express-checkout-busy')).toBeNull();
+    expect(block.checkoutRoot.attributes['aria-busy']).toBeUndefined();
     expect(block.document.querySelector('.stripe-express-checkout-status').children[0].textContent)
       .toContain('Please fix the highlighted required fields');
   });
@@ -1438,36 +1439,43 @@ describe('stripe-express-checkout EDS block', () => {
     expect(block.document.querySelector('.stripe-express-checkout').hidden).toBe(true);
   });
 
-  test('blocks checkout on wallet click and unblocks on cancel and escape', async () => {
+  test('shows the progress overlay on wallet click and removes it on cancel and escape', async () => {
     const block = loadStripeExpressCheckoutBlock();
     await renderAndMount(block);
     const clickEvent = { resolve: jest.fn() };
 
     await getHandler(block, 'click')(clickEvent);
 
-    expect(block.checkoutRoot.className).toContain('stripe-express-checkout-blocked');
+    expect(block.document.querySelector('.stripe-express-checkout-busy')).not.toBeNull();
     expect(block.checkoutRoot.attributes['aria-busy']).toBe('true');
     expect(clickEvent.resolve).toHaveBeenCalledWith({
       lineItems: [{ name: 'Grand Total', amount: block.stripeInstance.elements.mock.calls.at(-1)[0].amount }],
     });
 
     getHandler(block, 'cancel')();
-    expect(block.checkoutRoot.className).not.toContain('stripe-express-checkout-blocked');
+    expect(block.document.querySelector('.stripe-express-checkout-busy')).toBeNull();
     expect(block.checkoutRoot.attributes['aria-busy']).toBeUndefined();
 
     await getHandler(block, 'click')(clickEvent);
     getHandler(block, 'escape')();
-    expect(block.checkoutRoot.className).not.toContain('stripe-express-checkout-blocked');
+    expect(block.document.querySelector('.stripe-express-checkout-busy')).toBeNull();
   });
 
-  test('unblocks the checkout after the success view replaces its content, wallets included', async () => {
+  test('shows payment success on the overlay, then clears it after the success view replaces the checkout', async () => {
     const block = loadStripeExpressCheckoutBlock();
     await renderAndMount(block);
     block.mocks.checkoutApi.getCart.mockResolvedValue(checkoutPayload());
     block.mocks.cartApi.refreshCart.mockResolvedValue(cartPayload());
-    let blockedWhilePlacing = null;
+    let overlayWhilePlacing = null;
+    let busyWhilePlacing = null;
     block.mocks.orderApi.placeOrder.mockImplementation(async () => {
-      blockedWhilePlacing = block.checkoutRoot.className.includes('stripe-express-checkout-blocked');
+      const overlay = block.document.querySelector('.stripe-express-checkout-busy');
+      overlayWhilePlacing = {
+        className: overlay?.className,
+        title: overlay?.querySelector('.stripe-express-checkout-busy-title').textContent,
+        message: overlay?.querySelector('.stripe-express-checkout-busy-message').textContent,
+      };
+      busyWhilePlacing = block.checkoutRoot.attributes['aria-busy'];
       // The storefront renders the order confirmation into the checkout block on order/placed.
       block.checkoutRoot.replaceChildren(createElement('div'));
       return { number: '000000001' };
@@ -1476,10 +1484,35 @@ describe('stripe-express-checkout EDS block', () => {
     const event = createConfirmEvent();
     await getHandler(block, 'confirm')(event);
 
-    expect(blockedWhilePlacing).toBe(true);
+    expect(overlayWhilePlacing).toEqual({
+      className: 'stripe-express-checkout-busy stripe-express-checkout-status-success',
+      title: 'Payment successful',
+      message: 'Payment confirmed. We are creating your order.',
+    });
+    expect(busyWhilePlacing).toBe('true');
     expect(event.paymentFailed).not.toHaveBeenCalled();
-    expect(block.checkoutRoot.className).not.toContain('stripe-express-checkout-blocked');
+    expect(block.document.querySelector('.stripe-express-checkout-busy')).toBeNull();
     expect(block.checkoutRoot.attributes['aria-busy']).toBeUndefined();
+  });
+
+  test('removes the progress overlay when the payment fails', async () => {
+    const block = loadStripeExpressCheckoutBlock();
+    await renderAndMount(block);
+    block.mocks.checkoutApi.getCart.mockResolvedValue(checkoutPayload());
+    block.mocks.cartApi.refreshCart.mockResolvedValue(cartPayload());
+    let overlayWhileConfirming = null;
+    block.stripeInstance.confirmPayment.mockImplementation(async () => {
+      overlayWhileConfirming = block.document.querySelector('.stripe-express-checkout-busy');
+      return { error: { message: 'Your card was declined.' } };
+    });
+
+    const event = createConfirmEvent();
+    await getHandler(block, 'confirm')(event);
+
+    expect(overlayWhileConfirming).not.toBeNull();
+    expect(block.document.querySelector('.stripe-express-checkout-busy')).toBeNull();
+    expect(block.checkoutRoot.attributes['aria-busy']).toBeUndefined();
+    expect(block.mocks.orderApi.placeOrder).not.toHaveBeenCalled();
   });
 
   test('does not pass shippingAddressRequired on Link click', async () => {
