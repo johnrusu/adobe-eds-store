@@ -1460,6 +1460,28 @@ describe('stripe-express-checkout EDS block', () => {
     expect(block.checkoutRoot.className).not.toContain('stripe-express-checkout-blocked');
   });
 
+  test('unblocks the checkout after the success view replaces its content, wallets included', async () => {
+    const block = loadStripeExpressCheckoutBlock();
+    await renderAndMount(block);
+    block.mocks.checkoutApi.getCart.mockResolvedValue(checkoutPayload());
+    block.mocks.cartApi.refreshCart.mockResolvedValue(cartPayload());
+    let blockedWhilePlacing = null;
+    block.mocks.orderApi.placeOrder.mockImplementation(async () => {
+      blockedWhilePlacing = block.checkoutRoot.className.includes('stripe-express-checkout-blocked');
+      // The storefront renders the order confirmation into the checkout block on order/placed.
+      block.checkoutRoot.replaceChildren(createElement('div'));
+      return { number: '000000001' };
+    });
+
+    const event = createConfirmEvent();
+    await getHandler(block, 'confirm')(event);
+
+    expect(blockedWhilePlacing).toBe(true);
+    expect(event.paymentFailed).not.toHaveBeenCalled();
+    expect(block.checkoutRoot.className).not.toContain('stripe-express-checkout-blocked');
+    expect(block.checkoutRoot.attributes['aria-busy']).toBeUndefined();
+  });
+
   test('does not pass shippingAddressRequired on Link click', async () => {
     const block = loadStripeExpressCheckoutBlock();
     await renderAndMount(block);

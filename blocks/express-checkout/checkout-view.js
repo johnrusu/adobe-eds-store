@@ -83,6 +83,13 @@ export function createCheckoutView(ctx) {
   const { state, wallets, primaryWallet } = ctx;
   /** @type {Element|null} Mini-cart panel locked while a wallet attempt is active. */
   let lockedPanel = null;
+  /**
+   * Checkout element blocked while a wallet attempt is active. The checkout success view
+   * replaces the checkout's children, wallets included, so the element to unblock cannot be
+   * found again from the wallet container once the order is placed.
+   * @type {Element|null}
+   */
+  let blockedTarget = null;
   /** Cart surfaces cover the whole page while a wallet pays; the checkout page covers its form. */
   const usesBusyOverlay = Boolean(ctx.location?.walletOwnsAddresses);
   /**
@@ -235,7 +242,8 @@ export function createCheckoutView(ctx) {
   /**
    * Block the page while a wallet attempt is active: a full-screen overlay on a cart
    * surface, which also locks the mini-cart panel when the wallets are in it, and the
-   * checkout overlay with its accessible busy state on the checkout page.
+   * checkout overlay with its accessible busy state on the checkout page. The element
+   * blocked earlier is the one unblocked, even when the wallet container has left the page.
    * @param {boolean} blocked Whether to block checkout interaction.
    * @returns {void}
    */
@@ -245,7 +253,12 @@ export function createCheckoutView(ctx) {
       setBusyOverlayShown(blocked);
       return;
     }
-    const target = getBlockingTarget();
+    const target = blocked ? getBlockingTarget() : blockedTarget;
+    if (blocked && blockedTarget && blockedTarget !== target) {
+      blockedTarget.classList.remove(BLOCKED_CLASS);
+      blockedTarget.removeAttribute(ARIA.BUSY);
+    }
+    blockedTarget = blocked ? target || null : null;
     if (!target) {
       return;
     }
