@@ -49,6 +49,72 @@ function productItem(uid, quantity, optionsUIDs = null, rowTotal = 25 * quantity
   };
 }
 
+/** Keep cart lines as added by earlier wallet clicks in this browser session. */
+function walletAdded(lines, cartId = 'cart_1') {
+  return (page) => page.sessionStore.set('stripe-express-checkout-wallet-lines', JSON.stringify({
+    cartId,
+    products: {
+      MB01: lines.map(([uid, quantity]) => ({
+        uid, quantity, selection: '', added: true,
+      })),
+    },
+  }));
+}
+
+/**
+ * Make the cart Drop-in of a page work on one cart, as Commerce does: an add makes a line
+ * or joins the line with the same options, and quantity 0 removes a line.
+ * @returns {Object} The cart, and what the shopper does with Add to Cart.
+ */
+function useWorkingCart(page, items = []) {
+  let lines = items;
+  let nextUid = 1;
+  const read = () => cartModel(
+    20 + lines.reduce((sum, item) => sum + item.rowTotal.value, 0),
+    { items: lines },
+  );
+  const add = ({ quantity, optionsUIDs = [] }) => {
+    const same = lines.find((item) => (
+      Object.values(item.selectedOptionsUIDs || {}).join() === optionsUIDs.join()
+    ));
+    if (same) {
+      lines = lines.map((item) => (item === same
+        ? productItem(item.uid, item.quantity + quantity, item.selectedOptionsUIDs)
+        : item));
+      return;
+    }
+    lines = [...lines, productItem(`line_${nextUid}`, quantity, { ...optionsUIDs })];
+    nextUid += 1;
+  };
+  const answer = async () => {
+    await page.events.emit('cart/data', read());
+    return read();
+  };
+  page.mocks.cartApi.addProductsToCart.mockImplementation(async ([item]) => {
+    add(item);
+    return answer();
+  });
+  page.mocks.cartApi.updateProductsFromCart.mockImplementation(async (changes) => {
+    lines = lines
+      .map((item) => {
+        const change = changes.find(({ uid }) => uid === item.uid);
+        return change
+          ? productItem(item.uid, change.quantity, item.selectedOptionsUIDs)
+          : item;
+      })
+      .filter((item) => item.quantity > 0);
+    return answer();
+  });
+  return {
+    addToCart: async (option, quantity = 1) => {
+      add({ quantity, optionsUIDs: [option] });
+      await answer();
+    },
+    contents: () => lines.map((item) => `${Object.values(item.selectedOptionsUIDs).join()} x${item.quantity}`),
+    total: () => read().total.includingTax.value * 100,
+  };
+}
+
 /** Commerce GraphQL answer of the product facts query. */
 function productFacts(typename, extra = {}) {
   return { data: { products: { items: [{ __typename: typename, sku: 'MB01', ...extra }] } } };
@@ -435,7 +501,7 @@ describe('express-checkout-product EDS block', () => {
     expect(page.mocks.cartApi.updateProductsFromCart).not.toHaveBeenCalled();
   });
 
-  test('replaces every item of the product, adding the new selection first', async () => {
+  test('replaces every line earlier wallet clicks added, adding the new selection first', async () => {
     const cart = cartModel(70, {
       items: [
         productItem('item_s', 1, { Size: 'size-s' }),
@@ -444,6 +510,7 @@ describe('express-checkout-product EDS block', () => {
     });
     const page = await openProductPage({
       cart,
+      prepare: walletAdded([['item_s', 1], ['item_m', 1]]),
       values: { sku: 'MB01', quantity: 1, optionsUIDs: ['size-l'] },
     });
     page.mocks.cartApi.addProductsToCart.mockResolvedValue(cartModel(95, { items: [] }));
@@ -463,7 +530,7 @@ describe('express-checkout-product EDS block', () => {
       .toBeLessThan(page.mocks.cartApi.updateProductsFromCart.mock.invocationCallOrder[0]);
   });
 
-  test('keeps the item with the same options, sets its quantity and removes the others in one update', async () => {
+  test('keeps the line of the wallet with the same options, sets its quantity and removes its other lines in one update', async () => {
     const cart = cartModel(70, {
       items: [
         productItem('item_s', 1, { Size: 'size-s' }),
@@ -472,6 +539,7 @@ describe('express-checkout-product EDS block', () => {
     });
     const page = await openProductPage({
       cart,
+      prepare: walletAdded([['item_s', 1], ['item_m', 1]]),
       values: { sku: 'MB01', quantity: 3, optionsUIDs: ['size-m'] },
     });
     page.mocks.cartApi.updateProductsFromCart.mockResolvedValue(cartModel(95, { items: [] }));
@@ -487,7 +555,7 @@ describe('express-checkout-product EDS block', () => {
     ]);
   });
 
-  test('keeps the line Commerce joined the selection to, instead of removing it', async () => {
+  test('keeps the line of the wallet Commerce joined the selection to, instead of removing it', async () => {
     // The page lists a customizable option the cart item does not show, so the selection
     // seems new; Commerce joins it to item_m.
     const cart = cartModel(70, {
@@ -498,6 +566,7 @@ describe('express-checkout-product EDS block', () => {
     });
     const page = await openProductPage({
       cart,
+      prepare: walletAdded([['item_s', 1], ['item_m', 1]]),
       values: { sku: 'MB01', quantity: 2, optionsUIDs: ['size-m', 'gift-box'] },
     });
     page.mocks.cartApi.addProductsToCart.mockResolvedValue(cartModel(120, {
@@ -520,11 +589,12 @@ describe('express-checkout-product EDS block', () => {
     ]);
   });
 
-  test('adds a selection with entered options, and removes the earlier line once a new line exists', async () => {
+  test('adds a selection with entered options, and removes the earlier line of the wallet once a new line exists', async () => {
     const cart = cartModel(45, { items: [productItem('item_m', 1, { Size: 'size-m' })] });
     const enteredOptions = [{ uid: 'engraving', value: 'Ana' }];
     const page = await openProductPage({
       cart,
+      prepare: walletAdded([['item_m', 1]]),
       values: {
         sku: 'MB01', quantity: 1, optionsUIDs: ['size-m'], enteredOptions,
       },
@@ -552,10 +622,11 @@ describe('express-checkout-product EDS block', () => {
     ]);
   });
 
-  test('estimates the cart total minus the product items plus the selection', async () => {
+  test('estimates the cart total minus the earlier line of the wallet plus the selection', async () => {
     const cart = cartModel(70, { items: [productItem('item_s', 1, { Size: 'size-s' })] });
     await openProductPage({
       cart,
+      prepare: walletAdded([['item_s', 1]]),
       values: { sku: 'MB01', quantity: 2, optionsUIDs: ['size-m'] },
     }).then((page) => {
       // 70 - 25 + 2 x 25
@@ -563,6 +634,140 @@ describe('express-checkout-product EDS block', () => {
         expect.objectContaining({ amount: 9500 }),
       );
     });
+  });
+
+  describe('items the shopper added', () => {
+    /** A product page whose selection the test changes, on a working cart. */
+    async function openWithOptions() {
+      const values = { sku: 'MB01', quantity: 1, optionsUIDs: ['a-b'] };
+      const page = await openProductPage({ values, cart: cartModel(20, { items: [] }) });
+      const cart = useWorkingCart(page);
+      return {
+        page,
+        cart,
+        payWith: async (option, quantity = 1) => {
+          Object.assign(values, { optionsUIDs: [option], quantity });
+          await page.events.emit('pdp/values', values);
+          const wallet = page.walletIn(PRODUCT_PREFIX, 'paypal');
+          const { elements } = page.stripeInstance;
+          const { update } = elements.mock.results.at(-1).value;
+          const amounts = [...elements.mock.calls, ...update.mock.calls]
+            .map(([options]) => options.amount)
+            .filter((amount) => amount !== undefined);
+          await wallet.element.handlers.click(sheetEvent());
+          await settle();
+          await settle();
+          // Close the wallet without paying.
+          await wallet.element.handlers.cancel?.({});
+          await settle();
+          return amounts.at(-1);
+        },
+      };
+    }
+
+    test('a second wallet click with other options replaces the first one', async () => {
+      const { cart, payWith } = await openWithOptions();
+
+      await payWith('a-b');
+      await payWith('b-a');
+
+      expect(cart.contents()).toEqual(['b-a x1']);
+    });
+
+    test('a wallet click keeps the same product added with other options', async () => {
+      const { page, cart, payWith } = await openWithOptions();
+      await cart.addToCart('a-b');
+      await cart.addToCart('b-a');
+
+      await payWith('b-a');
+
+      expect(cart.contents()).toEqual(['a-b x1', 'b-a x1']);
+      expect(page.mocks.cartApi.addProductsToCart).not.toHaveBeenCalled();
+      expect(page.mocks.cartApi.updateProductsFromCart).not.toHaveBeenCalled();
+    });
+
+    test('later wallet clicks replace only the line of the wallet', async () => {
+      const { cart, payWith } = await openWithOptions();
+      await cart.addToCart('a-b');
+
+      await payWith('b-a');
+      expect(cart.contents()).toEqual(['a-b x1', 'b-a x1']);
+
+      await payWith('c-d');
+      expect(cart.contents()).toEqual(['a-b x1', 'c-d x1']);
+
+      await payWith('a-b');
+      expect(cart.contents()).toEqual(['a-b x1']);
+    });
+
+    test('a wallet line the shopper adds more of becomes theirs', async () => {
+      const { cart, payWith } = await openWithOptions();
+      await payWith('a-b');
+      await cart.addToCart('a-b');
+
+      await payWith('b-a');
+
+      expect(cart.contents()).toEqual(['a-b x2', 'b-a x1']);
+    });
+
+    test('a wallet click raises the quantity of their line, and never lowers it', async () => {
+      const { cart, payWith } = await openWithOptions();
+      await cart.addToCart('a-b', 2);
+
+      await payWith('a-b', 1);
+      expect(cart.contents()).toEqual(['a-b x2']);
+
+      await payWith('a-b', 3);
+      expect(cart.contents()).toEqual(['a-b x3']);
+
+      // It is still their line.
+      await payWith('b-a', 1);
+      expect(cart.contents()).toEqual(['a-b x3', 'b-a x1']);
+    });
+
+    test('the wallet opens with the amount the cart has after the click', async () => {
+      const { cart, payWith } = await openWithOptions();
+      await cart.addToCart('a-b', 2);
+
+      expect(await payWith('b-a', 1)).toBe(cart.total());
+      expect(await payWith('c-d', 3)).toBe(cart.total());
+      expect(await payWith('a-b', 1)).toBe(cart.total());
+      expect(await payWith('a-b', 4)).toBe(cart.total());
+    });
+
+    test('keeps every line when the wallet lines belong to another cart', async () => {
+      const page = await openProductPage({
+        cart: cartModel(45, { items: [productItem('item_s', 1, { Size: 'size-s' })] }),
+        values: { sku: 'MB01', quantity: 1, optionsUIDs: ['size-m'] },
+        prepare: walletAdded([['item_s', 1]], 'cart_old'),
+      });
+      const cart = useWorkingCart(page, [productItem('item_s', 1, { Size: 'size-s' })]);
+
+      await page.walletIn(PRODUCT_PREFIX, 'paypal').element.handlers.click(sheetEvent());
+      await settle();
+
+      expect(cart.contents()).toEqual(['size-s x1', 'size-m x1']);
+    });
+  });
+
+  test('pays the cart total after a wallet click with entered options, without a new add', async () => {
+    const values = {
+      sku: 'MB01', quantity: 1, optionsUIDs: [], enteredOptions: [{ uid: 'engraving', value: 'Ana' }],
+    };
+    const page = await openProductPage({ values, cart: cartModel(20, { items: [] }) });
+    page.mocks.cartApi.addProductsToCart.mockResolvedValue(
+      cartModel(50, { items: [productItem('item_engraved', 1, null, 30)] }),
+    );
+    const wallet = page.walletIn(PRODUCT_PREFIX, 'paypal');
+
+    await wallet.element.handlers.click(sheetEvent());
+    await settle();
+    await wallet.element.handlers.cancel?.({});
+    await wallet.element.handlers.click(sheetEvent());
+    await settle();
+
+    expect(page.mocks.cartApi.addProductsToCart).toHaveBeenCalledTimes(1);
+    expect(page.mocks.cartApi.updateProductsFromCart).not.toHaveBeenCalled();
   });
 
   test('pays the cart total, with its rows and without a new add, when the cart holds the selection', async () => {
