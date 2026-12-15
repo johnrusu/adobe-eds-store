@@ -49,10 +49,11 @@ function productItem(uid, quantity, optionsUIDs = null, rowTotal = 25 * quantity
   };
 }
 
-/** Keep cart lines as added by earlier wallet clicks in this browser session. */
+/** Keep the cart's lines as added by earlier wallet clicks in this browser session. */
 function walletAdded(lines, cartId = 'cart_1') {
   return (page) => page.sessionStore.set('stripe-express-checkout-wallet-lines', JSON.stringify({
     cartId,
+    contents: JSON.stringify(lines.map(([uid, quantity]) => `${uid}:${quantity}`).sort()),
     products: {
       MB01: lines.map(([uid, quantity]) => ({
         uid, quantity, selection: '', added: true,
@@ -108,6 +109,12 @@ function useWorkingCart(page, items = []) {
   return {
     addToCart: async (option, quantity = 1) => {
       add({ quantity, optionsUIDs: [option] });
+      await answer();
+    },
+    addOtherProduct: async () => {
+      lines = [...lines, {
+        ...productItem('line_other', 1, { option: 'other' }), sku: 'MB02', topLevelSku: 'MB02',
+      }];
       await answer();
     },
     contents: () => lines.map((item) => `${Object.values(item.selectedOptionsUIDs).join()} x${item.quantity}`),
@@ -708,6 +715,31 @@ describe('express-checkout-product EDS block', () => {
       await payWith('b-a');
 
       expect(cart.contents()).toEqual(['a-b x2', 'b-a x1']);
+    });
+
+    test('a wallet line stays once the shopper uses Add to Cart with other options', async () => {
+      const { cart, payWith } = await openWithOptions();
+      await payWith('a-b');
+      await cart.addToCart('b-a');
+
+      expect(await payWith('b-a')).toBe(cart.total());
+      expect(cart.contents()).toEqual(['a-b x1', 'b-a x1']);
+
+      // The next wallet line is the wallet's again; the lines before it are the shopper's.
+      expect(await payWith('c-d')).toBe(cart.total());
+      expect(cart.contents()).toEqual(['a-b x1', 'b-a x1', 'c-d x1']);
+      expect(await payWith('e-f')).toBe(cart.total());
+      expect(cart.contents()).toEqual(['a-b x1', 'b-a x1', 'e-f x1']);
+    });
+
+    test('a wallet line stays once the shopper adds another product', async () => {
+      const { cart, payWith } = await openWithOptions();
+      await payWith('a-b');
+      await cart.addOtherProduct();
+
+      await payWith('b-a');
+
+      expect(cart.contents()).toEqual(['a-b x1', 'other x1', 'b-a x1']);
     });
 
     test('a wallet click raises the quantity of their line, and never lowers it', async () => {

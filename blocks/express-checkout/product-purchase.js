@@ -74,16 +74,31 @@ function getSelectionKey(values) {
 }
 
 /**
- * Read the lines of wallet clicks kept for a cart in this browser session.
- * @param {string|undefined} cartId Commerce cart ID.
+ * Describe the lines of a cart, whatever their order: a later change of the cart gives
+ * another text.
+ * @param {Object} cart Cart Drop-in model.
+ * @returns {string}
+ */
+function getCartContents(cart) {
+  return JSON.stringify((cart.items || []).map(({ uid, quantity }) => `${uid}:${quantity}`).sort());
+}
+
+/**
+ * Read the lines of wallet clicks kept for a cart in this browser session. They count only
+ * while the cart is as the latest wallet click left it. Once the shopper changed the cart,
+ * for example with Add to Cart, they chose to keep what is in it: every line is theirs.
+ * @param {Object|null} cart Cart Drop-in model.
  * @returns {Object<string, WalletLine[]>} Lines by product SKU; none for another cart.
  */
-function readWalletLines(cartId) {
+function readWalletLines(cart) {
   try {
     const saved = JSON.parse(
       window.sessionStorage.getItem(PRODUCT_PAGE.WALLET_LINES_KEY) || 'null',
     );
-    return (cartId && saved?.cartId === cartId && saved.products) || {};
+    const isSameCart = Boolean(cart?.id)
+      && saved?.cartId === cart.id
+      && saved.contents === getCartContents(cart);
+    return (isSameCart && saved.products) || {};
   } catch (error) {
     console.warn(DIAGNOSTICS.WALLET_LINES_FAILED, error);
     return {};
@@ -93,15 +108,15 @@ function readWalletLines(cartId) {
 /**
  * Keep the lines of wallet clicks of a cart for this browser session. When it fails, the
  * lines count as the shopper's, which are never removed.
- * @param {string} cartId Commerce cart ID.
+ * @param {Object} cart Cart Drop-in model, as the wallet click left it.
  * @param {Object<string, WalletLine[]>} products Lines by product SKU.
  * @returns {void}
  */
-function writeWalletLines(cartId, products) {
+function writeWalletLines(cart, products) {
   try {
     window.sessionStorage.setItem(
       PRODUCT_PAGE.WALLET_LINES_KEY,
-      JSON.stringify({ cartId, products }),
+      JSON.stringify({ cartId: cart.id, contents: getCartContents(cart), products }),
     );
   } catch (error) {
     console.warn(DIAGNOSTICS.WALLET_LINES_FAILED, error);
@@ -130,8 +145,8 @@ function toRequirements(sku, product) {
 /**
  * Create the product purchase of the product page surface: the selected product, the
  * wallet amount before it is in the cart, putting it in the cart, and the wait for that
- * cart's checkout data. A wallet click replaces only what an earlier wallet click added;
- * the items the shopper added to the cart stay.
+ * cart's checkout data. A wallet click replaces only what an earlier wallet click added,
+ * while the shopper has not changed the cart since; everything else stays.
  * @param {import('./context.js').ExpressCheckoutContext} ctx Surface context.
  * @returns {Object} Functions bound to the surface.
  */
@@ -144,6 +159,11 @@ export function createProductPurchase(ctx) {
   let requirementsRequest = null;
   /** @type {Promise<string|null>|null} Add or replace of the latest wallet click. */
   let pendingCartUpdate = null;
+  /**
+   * @type {Object<string, WalletLine[]>|null} Wallet lines as they were when the running
+   *   click started. Its own cart changes are not the shopper's.
+   */
+  let clickLines = null;
   /** @type {Set<function(Object): void>} Callbacks waiting for checkout data. */
   const checkoutDataWaiters = new Set();
   /** @type {number} Counts the product page's writes to the cart. */
@@ -236,6 +256,14 @@ export function createProductPurchase(ctx) {
   }
 
   /**
+   * Read the lines of wallet clicks of the surface's cart.
+   * @returns {Object<string, WalletLine[]>} Lines by product SKU.
+   */
+  function getAllWalletLines() {
+    return clickLines || readWalletLines(state.cartData);
+  }
+
+  /**
    * Read the lines of wallet clicks of the shown product that are still in the cart.
    * @returns {WalletLine[]}
    */
@@ -244,7 +272,7 @@ export function createProductPurchase(ctx) {
     if (!items.length) {
       return [];
     }
-    return (readWalletLines(state.cartData.id)[getProduct().sku] || [])
+    return (getAllWalletLines()[getProduct().sku] || [])
       .filter((line) => items.some((item) => item.uid === line.uid));
   }
 
@@ -311,9 +339,8 @@ export function createProductPurchase(ctx) {
       return;
     }
     const lines = getWalletLines();
-    const cartId = state.cartData.id;
-    writeWalletLines(cartId, {
-      ...readWalletLines(cartId),
+    writeWalletLines(state.cartData, {
+      ...getAllWalletLines(),
       [getProduct().sku]: [
         {
           uid: item.uid, quantity: item.quantity, selection: getSelectionKey(values), added,
@@ -579,6 +606,19 @@ export function createProductPurchase(ctx) {
   }
 
   /**
+   * Run the cart update of a wallet click, see addOrReplace.
+   * @returns {Promise<void>}
+   */
+  async function updateCartForClick() {
+    clickLines = readWalletLines(state.cartData);
+    try {
+      await addOrReplace(getValues());
+    } finally {
+      clickLines = null;
+    }
+  }
+
+  /**
    * Start putting the selection in the cart, right after a wallet click. The update runs
    * after the one of an earlier click and reads the selection and the cart only then, so
    * two quick clicks never add the product twice. The chained promise never rejects.
@@ -586,7 +626,7 @@ export function createProductPurchase(ctx) {
    */
   function startCartUpdate() {
     pendingCartUpdate = (pendingCartUpdate || Promise.resolve())
-      .then(() => addOrReplace(getValues()))
+      .then(updateCartForClick)
       .then(
         () => null,
         (error) => {
