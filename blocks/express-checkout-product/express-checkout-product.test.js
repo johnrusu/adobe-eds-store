@@ -201,56 +201,23 @@ describe('express-checkout-product EDS block', () => {
     );
   });
 
-  describe('init-params cache', () => {
-    const CACHE_KEY = 'stripe-express-checkout-init-params:default';
-    const TEN_MINUTES = 10 * 60 * 1000;
-
-    /** Open a product page with a session cache entry. */
-    async function openWithCachedEntry(entry) {
-      const page = loadSurfaces({
-        entries: { product: PRODUCT_ENTRY },
-        initParams: PRODUCT_INIT_PARAMS,
-      });
-      page.sessionStore.set(CACHE_KEY, JSON.stringify(entry));
-      page.mocks.pdpApi.getProductConfigurationValues.mockImplementation(() => ({ sku: 'MB01', quantity: 1 }));
-      await page.events.emit('pdp/data', product());
-      page.entryExports.product.default(page.host, { initParamsUrl: INIT_PARAMS_URL });
-      await settle();
-      await settle();
-      return page;
-    }
-
-    test('reuses a response cached less than ten minutes ago', async () => {
-      const page = await openWithCachedEntry({
-        savedAt: Date.now() - TEN_MINUTES + 60000,
-        initParams: PRODUCT_INIT_PARAMS,
-      });
-
-      expect(page.fetch).not.toHaveBeenCalled();
-      expect(productWallets(page).length).toBeGreaterThan(0);
+  test('follows the app configuration, not a copy an earlier version saved in the session', async () => {
+    const page = loadSurfaces({
+      entries: { product: PRODUCT_ENTRY },
+      initParams: { ...PRODUCT_INIT_PARAMS, expressCheckout: { locations: ['cart'] } },
     });
+    page.sessionStore.set('stripe-express-checkout-init-params:default', JSON.stringify({
+      savedAt: Date.now(),
+      initParams: PRODUCT_INIT_PARAMS,
+    }));
+    page.mocks.pdpApi.getProductConfigurationValues.mockImplementation(() => ({ sku: 'MB01', quantity: 1 }));
+    await page.events.emit('pdp/data', product());
+    page.entryExports.product.default(page.host, { initParamsUrl: INIT_PARAMS_URL });
+    await settle();
+    await settle();
 
-    test.each([
-      ['older than ten minutes', { savedAt: Date.now() - TEN_MINUTES - 1000, initParams: PRODUCT_INIT_PARAMS }],
-      ['saved before the cache had a save time', PRODUCT_INIT_PARAMS],
-      ['saved in the future', { savedAt: Date.now() + TEN_MINUTES, initParams: PRODUCT_INIT_PARAMS }],
-    ])('loads init-params again when the cached response is %s', async (_label, entry) => {
-      const page = await openWithCachedEntry(entry);
-
-      expect(page.fetch).toHaveBeenCalledWith(`${INIT_PARAMS_URL}?storeCode=default`, expect.anything());
-      const saved = JSON.parse(page.sessionStore.get(CACHE_KEY));
-      expect(saved.initParams).toEqual(PRODUCT_INIT_PARAMS);
-      expect(Math.abs(Date.now() - saved.savedAt)).toBeLessThan(60000);
-    });
-
-    test('shows a location the merchant turned on, once the cached refusal expires', async () => {
-      const page = await openWithCachedEntry({
-        savedAt: Date.now() - TEN_MINUTES - 1000,
-        initParams: { ...PRODUCT_INIT_PARAMS, expressCheckout: { locations: ['cart'] } },
-      });
-
-      expect(productWallets(page).length).toBeGreaterThan(0);
-    });
+    expect(page.fetch).toHaveBeenCalledWith(`${INIT_PARAMS_URL}?storeCode=default`, expect.anything());
+    expect(productWallets(page)).toHaveLength(0);
   });
 
   test.each([
@@ -270,7 +237,6 @@ describe('express-checkout-product EDS block', () => {
 
   describe('after a failed mount', () => {
     const PRODUCT_INIT_PARAMS_REQUEST = `${INIT_PARAMS_URL}?storeCode=default`;
-    const CACHE_KEY = 'stripe-express-checkout-init-params:default';
 
     /** Requests of the product block's init-params. */
     function productInitParamsRequests(page) {
@@ -308,7 +274,7 @@ describe('express-checkout-product EDS block', () => {
       expect(page.walletIn(MINI_CART_PREFIX, 'paypal')).toBe(miniCartWallet);
     });
 
-    test('frees the page for good when Stripe fails, and drops the cached init-params', async () => {
+    test('frees the page for good when Stripe fails, and loads init-params once', async () => {
       const page = await openProductPage({
         withMiniCart: true,
         cart: cartModel(45, { items: [] }),
@@ -322,7 +288,6 @@ describe('express-checkout-product EDS block', () => {
 
       expect(productWallets(page)).toHaveLength(0);
       expect(miniCartWallet).toBeDefined();
-      expect(page.sessionStore.has(CACHE_KEY)).toBe(false);
 
       await changeSelection(page);
 
