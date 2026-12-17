@@ -4,6 +4,7 @@
       "commerce-core-endpoint": "https://na1-sandbox.api.commerce.adobe.com/XjRnU4rfv1hG6ihVjmXJdi/graphql",
       "commerce-endpoint": "https://na1-sandbox.api.commerce.adobe.com/XjRnU4rfv1hG6ihVjmXJdi/graphql",
       "stripe-app-builder-base-url": "https://890003-christostestappname-development.adobeioruntime.net/api/v1/web/stripe",
+      "stripe-init-params-url": "https://890003-christostestappname-development.adobeioruntime.net/api/v1/web/stripe/init-params",
       "headers": {
         "all": {
           "Store": "default"
