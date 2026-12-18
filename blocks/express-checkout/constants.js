@@ -162,12 +162,8 @@ export const PRODUCT_PAGE = Object.freeze({
   EDIT_MODE_PARAM: 'itemUid',
   // init-params query parameter that names the store view
   STORE_CODE_PARAM: 'storeCode',
-  // Session storage key of the cart lines that wallet clicks on product pages added
-  WALLET_LINES_KEY: 'stripe-express-checkout-wallet-lines',
   // How long a wallet event waits for the checkout data of the new cart
   CHECKOUT_DATA_WAIT_MS: 8000,
-  // Cart quantity that removes an item
-  REMOVE_QUANTITY: 0,
   // Quantity used when the product page reports none
   DEFAULT_QUANTITY: 1,
 });
@@ -386,6 +382,5 @@ export const DIAGNOSTICS = Object.freeze({
   CHECKOUT_DATA_FAILED: 'Unable to load the checkout data of the cart.',
   PRODUCT_QUERY_FAILED: 'Unable to read the product type and required options.',
   PRODUCT_ADD_FAILED: 'Unable to add the product to the cart for Express Checkout.',
-  WALLET_LINES_FAILED: 'Unable to keep the cart lines added by Express Checkout in the browser session.',
-  PRODUCT_REMOVE_FAILED: 'Unable to remove the replaced product items from the cart.',
+  PRODUCT_QUANTITY_FAILED: 'Unable to set the quantity of the product in the cart.',
 });
