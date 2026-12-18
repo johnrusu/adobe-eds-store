@@ -25,10 +25,23 @@ import { createShipping } from './shipping.js';
  */
 
 /**
+ * A cart line a wallet click put the selection on. Cart items show neither who added them
+ * nor their entered options, so the product page remembers both.
+ * @typedef {Object} WalletLine
+ * @property {string} uid Cart item UID.
+ * @property {number} quantity Quantity the click left on the line. Another quantity means
+ *   the shopper changed the line since: it is theirs then.
+ * @property {string} selection Selected options of the click, see getSelectionKey.
+ * @property {boolean} added Whether a wallet click added the line. False for a line the
+ *   shopper had already added.
+ */
+
+/**
  * What a wallet click changes in the cart for a selection.
  * @typedef {Object} CartPlan
  * @property {Object|null} selectedItem Cart item that already holds the selected options.
  * @property {number} quantity Quantity the line of the selection gets.
+ * @property {Object[]} replacedItems Items of earlier wallet clicks to remove.
  */
 
 /**
@@ -61,6 +74,56 @@ function getSelectionKey(values) {
 }
 
 /**
+ * Describe the lines of a cart, whatever their order: a later change of the cart gives
+ * another text.
+ * @param {Object} cart Cart Drop-in model.
+ * @returns {string}
+ */
+function getCartContents(cart) {
+  return JSON.stringify((cart.items || []).map(({ uid, quantity }) => `${uid}:${quantity}`).sort());
+}
+
+/**
+ * Read the lines of wallet clicks kept for a cart in this browser session. They count only
+ * while the cart is as the latest wallet click left it. Once the shopper changed the cart,
+ * for example with Add to Cart, they chose to keep what is in it: every line is theirs.
+ * @param {Object|null} cart Cart Drop-in model.
+ * @returns {Object<string, WalletLine[]>} Lines by product SKU; none for another cart.
+ */
+function readWalletLines(cart) {
+  try {
+    const saved = JSON.parse(
+      window.sessionStorage.getItem(PRODUCT_PAGE.WALLET_LINES_KEY) || 'null',
+    );
+    const isSameCart = Boolean(cart?.id)
+      && saved?.cartId === cart.id
+      && saved.contents === getCartContents(cart);
+    return (isSameCart && saved.products) || {};
+  } catch (error) {
+    console.warn(DIAGNOSTICS.WALLET_LINES_FAILED, error);
+    return {};
+  }
+}
+
+/**
+ * Keep the lines of wallet clicks of a cart for this browser session. When it fails, the
+ * lines count as the shopper's, which are never removed.
+ * @param {Object} cart Cart Drop-in model, as the wallet click left it.
+ * @param {Object<string, WalletLine[]>} products Lines by product SKU.
+ * @returns {void}
+ */
+function writeWalletLines(cart, products) {
+  try {
+    window.sessionStorage.setItem(
+      PRODUCT_PAGE.WALLET_LINES_KEY,
+      JSON.stringify({ cartId: cart.id, contents: getCartContents(cart), products }),
+    );
+  } catch (error) {
+    console.warn(DIAGNOSTICS.WALLET_LINES_FAILED, error);
+  }
+}
+
+/**
  * Turn the Commerce GraphQL product into the facts the product page needs.
  * @param {string} sku Product SKU.
  * @param {Object|undefined} product First product of the query result.
@@ -82,8 +145,8 @@ function toRequirements(sku, product) {
 /**
  * Create the product purchase of the product page surface: the selected product, the
  * wallet amount before it is in the cart, putting it in the cart, and the wait for that
- * cart's checkout data. A wallet click never removes a cart item and never lowers a
- * quantity: only the shopper does.
+ * cart's checkout data. A wallet click replaces only what an earlier wallet click added,
+ * while the shopper has not changed the cart since; everything else stays.
  * @param {import('./context.js').ExpressCheckoutContext} ctx Surface context.
  * @returns {Object} Functions bound to the surface.
  */
@@ -94,14 +157,13 @@ export function createProductPurchase(ctx) {
   let requirements = null;
   /** @type {Promise<ProductRequirements>|null} */
   let requirementsRequest = null;
-  /** @type {Promise<string|null>|null} Cart update of the latest wallet click. */
+  /** @type {Promise<string|null>|null} Add or replace of the latest wallet click. */
   let pendingCartUpdate = null;
   /**
-   * @type {Map<string, string>} Cart item UID per selection (see getSelectionKey) of the
-   *   wallet clicks on this page. Cart items do not list entered options, so this is how a
-   *   selection with entered options is found again.
+   * @type {Object<string, WalletLine[]>|null} Wallet lines as they were when the running
+   *   click started. Its own cart changes are not the shopper's.
    */
-  const clickedItems = new Map();
+  let clickLines = null;
   /** @type {Set<function(Object): void>} Callbacks waiting for checkout data. */
   const checkoutDataWaiters = new Set();
   /** @type {number} Counts the product page's writes to the cart. */
@@ -178,7 +240,7 @@ export function createProductPurchase(ctx) {
   /**
    * Check whether a cart item has the selected options. Entered options (text fields)
    * are not listed on cart items, so a selection with entered options never matches here:
-   * getCartPlan finds the item of an earlier click, and otherwise the selection is added.
+   * getCartPlan finds the line of an earlier click, and otherwise the selection is added.
    * @param {Object} item Cart Drop-in item.
    * @param {Object|null} values Configuration values.
    * @returns {boolean}
@@ -194,31 +256,112 @@ export function createProductPurchase(ctx) {
   }
 
   /**
+   * Read the lines of wallet clicks of the surface's cart.
+   * @returns {Object<string, WalletLine[]>} Lines by product SKU.
+   */
+  function getAllWalletLines() {
+    return clickLines || readWalletLines(state.cartData);
+  }
+
+  /**
+   * Read the lines of wallet clicks of the shown product that are still in the cart.
+   * @returns {WalletLine[]}
+   */
+  function getWalletLines() {
+    const items = getProductItems();
+    if (!items.length) {
+      return [];
+    }
+    return (getAllWalletLines()[getProduct().sku] || [])
+      .filter((line) => items.some((item) => item.uid === line.uid));
+  }
+
+  /**
+   * Check whether a wallet click added a cart item and the shopper left it as it was.
+   * @param {Object} item Cart Drop-in item.
+   * @param {WalletLine[]} lines Lines of wallet clicks.
+   * @returns {boolean}
+   */
+  function isAddedByWallet(item, lines) {
+    return lines.some((line) => line.added
+      && line.uid === item.uid
+      && line.quantity === item.quantity);
+  }
+
+  /**
+   * Compute the quantity of a line that holds the selection: the selected quantity. A line
+   * the shopper added is never lowered.
+   * @param {number} selectedQuantity Quantity selected on the product page.
+   * @param {number} currentQuantity Quantity of the line before the click.
+   * @param {boolean} addedByWallet Whether a wallet click added the line.
+   * @returns {number}
+   */
+  function getLineQuantity(selectedQuantity, currentQuantity, addedByWallet) {
+    return addedByWallet ? selectedQuantity : Math.max(selectedQuantity, currentQuantity);
+  }
+
+  /**
    * Work out what a wallet click changes in the cart.
    * @param {Object|null} values Configuration values.
    * @returns {CartPlan}
    */
   function getCartPlan(values) {
     const items = getProductItems();
-    const clickedUid = clickedItems.get(getSelectionKey(values));
+    const lines = getWalletLines();
+    const selection = getSelectionKey(values);
     const selectedItem = items.find((item) => hasSelectedOptions(item, values))
-      || items.find((item) => item.uid === clickedUid)
+      || items.find((item) => lines.some((line) => line.uid === item.uid
+        && line.selection === selection))
       || null;
+    const quantity = getQuantity(values);
     return {
       selectedItem,
-      quantity: Math.max(getQuantity(values), selectedItem?.quantity || 0),
+      quantity: selectedItem
+        ? getLineQuantity(quantity, selectedItem.quantity, isAddedByWallet(selectedItem, lines))
+        : quantity,
+      replacedItems: items
+        .filter((item) => item !== selectedItem && isAddedByWallet(item, lines)),
     };
   }
 
   /**
-   * Check whether a wallet click would leave the cart as it is: it holds the selection, in
-   * at least the selected quantity. The wallet then pays the cart as it is.
+   * Remember the line of a wallet click. Lines of earlier clicks that are still in the
+   * cart, because removing them failed, are kept too, so the next click removes them.
+   * @param {Object} clickedItem Item the click put the selection on, as it was found.
+   * @param {Object|null} values Configuration values of the click.
+   * @param {boolean} added Whether a wallet click added the line.
+   * @returns {void}
+   */
+  function rememberWalletLine(clickedItem, values, added) {
+    const items = getProductItems();
+    const item = items.find(({ uid }) => uid === clickedItem.uid);
+    if (!item) {
+      return;
+    }
+    const lines = getWalletLines();
+    writeWalletLines(state.cartData, {
+      ...getAllWalletLines(),
+      [getProduct().sku]: [
+        {
+          uid: item.uid, quantity: item.quantity, selection: getSelectionKey(values), added,
+        },
+        ...lines.filter((line) => line.uid !== item.uid
+          && items.some((other) => other.uid === line.uid && isAddedByWallet(other, [line]))),
+      ],
+    });
+  }
+
+  /**
+   * Check whether a wallet click would leave the cart as it is: it holds the selection, and
+   * no other line of an earlier wallet click. The wallet then pays the cart as it is.
    * @param {Object|null} [values] Configuration values; the page's current ones by default.
    * @returns {boolean}
    */
   function isSelectionInCart(values = getValues()) {
-    const { selectedItem, quantity } = getCartPlan(values);
-    return selectedItem?.quantity === quantity;
+    const { selectedItem, quantity, replacedItems } = getCartPlan(values);
+    return Boolean(selectedItem)
+      && selectedItem.quantity === quantity
+      && !replacedItems.length;
   }
 
   /**
@@ -238,8 +381,8 @@ export function createProductPurchase(ctx) {
 
   /**
    * Compute the wallet amount. When the click leaves the cart as it is, it is the cart
-   * total. Otherwise it is the cart total plus the product's final price times the quantity
-   * of the line, minus the current amount of a line whose quantity the click raises.
+   * total. Otherwise it is the cart total, minus the items the click replaces or changes,
+   * plus the product's final price times the quantity of the changed or new line.
    * @returns {{amount: number, currency: string}|null} Amount in Stripe minor units, or
    *   null while the product or its price is unknown, or when the price is in another
    *   currency than the cart.
@@ -255,8 +398,11 @@ export function createProductPurchase(ctx) {
     if (!Number.isFinite(unitPrice) || !finalPrice?.currency) {
       return null;
     }
-    const { selectedItem, quantity } = getCartPlan(values);
-    const productAmount = toStripeMinorUnits(unitPrice * quantity, finalPrice.currency);
+    const { selectedItem, quantity, replacedItems } = getCartPlan(values);
+    const keepsLine = selectedItem?.quantity === quantity;
+    const productAmount = keepsLine
+      ? 0
+      : toStripeMinorUnits(unitPrice * quantity, finalPrice.currency);
     const currency = String(finalPrice.currency).toLowerCase();
     if (!cartMoney) {
       return { amount: productAmount, currency };
@@ -265,10 +411,13 @@ export function createProductPurchase(ctx) {
     if (cartMoney.currency !== currency) {
       return null;
     }
-    const row = selectedItem && getRowAmount(selectedItem);
-    const currentAmount = row ? toStripeMinorUnits(row.value, row.currency) : 0;
+    const changedItems = selectedItem && !keepsLine ? [selectedItem] : [];
+    const replacedAmount = [...replacedItems, ...changedItems].reduce((sum, item) => {
+      const row = getRowAmount(item);
+      return row ? sum + toStripeMinorUnits(row.value, row.currency) : sum;
+    }, 0);
     return {
-      amount: cartMoney.amount - currentAmount + productAmount,
+      amount: cartMoney.amount - replacedAmount + productAmount,
       currency: cartMoney.currency,
     };
   }
@@ -364,52 +513,108 @@ export function createProductPurchase(ctx) {
   }
 
   /**
-   * Set the quantity of a cart item. Nothing is sent when it already has it.
-   * @param {Object} item Cart Drop-in item.
-   * @param {number} quantity Quantity it gets.
+   * Remove cart items, logging a failure. The wallet amount then differs from the cart
+   * total, and the core's total check stops the payment.
+   * @param {Object[]} items Cart Drop-in items.
    * @returns {Promise<void>}
    */
-  async function setItemQuantity(item, quantity) {
-    if (item.quantity !== quantity) {
-      applyCart(await cartApi.updateProductsFromCart([{ uid: item.uid, quantity }]));
+  async function removeItems(items) {
+    if (!items.length) {
+      return;
+    }
+    try {
+      applyCart(await cartApi.updateProductsFromCart(items.map((item) => ({
+        uid: item.uid,
+        quantity: PRODUCT_PAGE.REMOVE_QUANTITY,
+      }))));
+    } catch (error) {
+      console.warn(DIAGNOSTICS.PRODUCT_REMOVE_FAILED, error);
     }
   }
 
   /**
-   * Put the selection in the cart. An item that already holds it is raised to the selected
-   * quantity; otherwise the selection is added. When Commerce joined the added selection to
-   * an earlier item (that item's quantity grew), the item gets the selected quantity, or
-   * keeps its earlier one when that is higher. No item is removed.
+   * Give one item its quantity and remove the replaced items, in one update. Nothing is
+   * sent when the cart already looks so.
+   * @param {Object} keptItem Item that holds the selection.
+   * @param {number} quantity Quantity it gets.
+   * @param {Object[]} replacedItems Items to remove.
+   * @returns {Promise<void>}
+   */
+  async function updateItems(keptItem, quantity, replacedItems) {
+    const changes = [
+      ...(keptItem.quantity !== quantity ? [{ uid: keptItem.uid, quantity }] : []),
+      ...replacedItems.map((item) => ({
+        uid: item.uid,
+        quantity: PRODUCT_PAGE.REMOVE_QUANTITY,
+      })),
+    ];
+    if (changes.length) {
+      applyCart(await cartApi.updateProductsFromCart(changes));
+    }
+  }
+
+  /**
+   * Put the selection in the cart in place of what an earlier wallet click added. The items
+   * the shopper added stay, whatever their options. An item that already holds the selected
+   * options keeps its line, and the replaced items are removed in the same update. Otherwise
+   * the selection is added first, and the replaced items are removed only after the add
+   * succeeded. When Commerce joined the selection to an earlier line (that line's quantity
+   * grew), that line keeps the selection.
    * @param {Object} values Configuration values.
    * @returns {Promise<void>}
    */
-  async function putInCart(values) {
-    const { selectedItem, quantity } = getCartPlan(values);
+  async function addOrReplace(values) {
+    const earlierItems = getProductItems();
+    const lines = getWalletLines();
+    const { selectedItem, quantity, replacedItems } = getCartPlan(values);
     if (selectedItem) {
-      await setItemQuantity(selectedItem, quantity);
+      await updateItems(selectedItem, quantity, replacedItems);
+      rememberWalletLine(selectedItem, values, isAddedByWallet(selectedItem, lines));
       return;
     }
-    const earlierQuantities = new Map(getProductItems().map((item) => [item.uid, item.quantity]));
     applyCart(await cartApi.addProductsToCart([{
       sku: values.sku,
       quantity,
       ...(values.optionsUIDs?.length ? { optionsUIDs: values.optionsUIDs } : {}),
       ...(values.enteredOptions?.length ? { enteredOptions: values.enteredOptions } : {}),
     }]));
-    const addedItem = getProductItems()
-      .find((item) => item.quantity > (earlierQuantities.get(item.uid) || 0));
-    if (!addedItem) {
-      return;
-    }
-    clickedItems.set(getSelectionKey(values), addedItem.uid);
-    const earlierQuantity = earlierQuantities.get(addedItem.uid);
-    if (earlierQuantity) {
+    const findEarlier = (item) => earlierItems.find(({ uid }) => uid === item.uid);
+    const newItem = getProductItems().find((item) => !findEarlier(item));
+    const joinedItem = newItem
+      ? null
+      : getProductItems().find((item) => item.quantity > findEarlier(item).quantity);
+    if (joinedItem) {
+      const earlierItem = findEarlier(joinedItem);
+      const addedByWallet = isAddedByWallet(earlierItem, lines);
       try {
-        await setItemQuantity(addedItem, Math.max(quantity, earlierQuantity));
+        await updateItems(
+          joinedItem,
+          getLineQuantity(quantity, earlierItem.quantity, addedByWallet),
+          replacedItems.filter((item) => item.uid !== joinedItem.uid),
+        );
       } catch (error) {
         // The wallet amount then differs from the cart total; the core's check stops it.
-        console.warn(DIAGNOSTICS.PRODUCT_QUANTITY_FAILED, error);
+        console.warn(DIAGNOSTICS.PRODUCT_REMOVE_FAILED, error);
       }
+      rememberWalletLine(joinedItem, values, addedByWallet);
+      return;
+    }
+    await removeItems(replacedItems);
+    if (newItem) {
+      rememberWalletLine(newItem, values, true);
+    }
+  }
+
+  /**
+   * Run the cart update of a wallet click, see addOrReplace.
+   * @returns {Promise<void>}
+   */
+  async function updateCartForClick() {
+    clickLines = readWalletLines(state.cartData);
+    try {
+      await addOrReplace(getValues());
+    } finally {
+      clickLines = null;
     }
   }
 
@@ -421,7 +626,7 @@ export function createProductPurchase(ctx) {
    */
   function startCartUpdate() {
     pendingCartUpdate = (pendingCartUpdate || Promise.resolve())
-      .then(() => putInCart(getValues()))
+      .then(updateCartForClick)
       .then(
         () => null,
         (error) => {

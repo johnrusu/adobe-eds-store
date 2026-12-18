@@ -246,6 +246,8 @@ function loadSurfaces({
   entries = { main: MINI_CART_ENTRY },
   initParams = { publishableKey: 'pk_test_1', options: {} },
   search = '',
+  // False: Stripe.js is not on the page yet, so loading it adds a script to the head.
+  stripeJsLoaded = true,
 } = {}) {
   const handlers = new Map();
   const lastPayloads = new Map();
@@ -377,7 +379,7 @@ function loadSurfaces({
     setTimeout,
     clearTimeout,
     URLSearchParams,
-    Stripe: jest.fn(() => stripeInstance),
+    ...(stripeJsLoaded ? { Stripe: jest.fn(() => stripeInstance) } : {}),
     window: {
       location,
       localStorage: { getItem: () => null },

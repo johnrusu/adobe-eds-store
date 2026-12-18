@@ -745,7 +745,13 @@ export function createExpressCheckout(surface) {
       wallet.container.classList.add(LOADING_CLASS);
     });
     try {
-      await loadStripeJs(STRIPE_JS_URL);
+      // A location that loads init-params itself (the product page) reads it before
+      // Stripe.js, so a disabled location never downloads Stripe.js. The other locations
+      // keep their order.
+      const initParamsFirst = Boolean(location.loadInitParams);
+      if (!initParamsFirst) {
+        await loadStripeJs(STRIPE_JS_URL);
+      }
       // A location without a cart loads init-params itself; the payment-intent URL
       // then comes from the cart's Stripe method once there is a cart.
       state.runtimeConfig = location.loadInitParams ? null : parseRuntimeConfig();
@@ -763,6 +769,9 @@ export function createExpressCheckout(surface) {
         state.locationDisabled = true;
         hideExpressCheckout();
         return;
+      }
+      if (initParamsFirst) {
+        await loadStripeJs(STRIPE_JS_URL);
       }
       state.stripe = createStripe(state.initParams.publishableKey, state.initParams.options);
       if (state.initParams.appInfo) {
