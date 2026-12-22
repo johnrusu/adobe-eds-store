@@ -32,7 +32,6 @@ import {
   DOM_TAGS,
   PAGE_CONSTANTS,
   PAGE_LOAD_SETTINGS,
-  STORAGE_KEYS,
 } from './constants.js';
 
 /*
@@ -87,21 +86,6 @@ if (window.trustedTypes && window.trustedTypes.createPolicy) {
     createScriptURL: (input) => input,
     createScript: (input) => input,
   });
-}
-
-/**
- * Loads `fonts.css` and sets a session storage flag outside localhost.
- * @returns {Promise<void>}
- */
-async function loadFonts() {
-  await loadCSS(`${window.hlx.codeBasePath}${PAGE_CONSTANTS.FONTS_CSS_PATH}`);
-  try {
-    if (!window.location.hostname.includes(PAGE_CONSTANTS.LOCALHOST)) {
-      sessionStorage.setItem(STORAGE_KEYS.FONTS_LOADED, 'true');
-    }
-  } catch (e) {
-    // do nothing
-  }
 }
 
 /**
@@ -279,16 +263,6 @@ async function loadEager(doc) {
     document.body.classList.add(PAGE_CONSTANTS.APPEAR_CLASS);
     await loadSection(main.querySelector(PAGE_CONSTANTS.SECTION_SELECTOR), waitForFirstImage);
   }
-
-  try {
-    /* if desktop (proxy for fast connection) or fonts already loaded, load fonts.css */
-    if (window.innerWidth >= PAGE_LOAD_SETTINGS.DESKTOP_FONT_BREAKPOINT_PX
-      || sessionStorage.getItem(STORAGE_KEYS.FONTS_LOADED)) {
-      loadFonts();
-    }
-  } catch (e) {
-    // do nothing
-  }
 }
 
 /**
@@ -316,7 +290,6 @@ async function loadLazy(doc) {
   loadCommerceLazy();
 
   loadCSS(`${window.hlx.codeBasePath}${PAGE_CONSTANTS.LAZY_CSS_PATH}`);
-  loadFonts();
 }
 
 /**

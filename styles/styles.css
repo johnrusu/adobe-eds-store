@@ -88,7 +88,7 @@
   --spacing-huge: 120px;
   --spacing-xhuge: 144px;
   --spacing-xxhuge: 192px;
-  --type-base-font-family: adobe-clean, roboto, roboto-fallback, system-ui, sans-serif;
+  --type-base-font-family: adobe-clean, adobe-clean-fallback, roboto, system-ui, sans-serif;
   --type-display-1-font: normal normal 300 6rem/7.2rem var(--type-base-font-family);
   --type-display-1-letter-spacing: 0.04em;
   --type-display-2-font: normal normal 300 4.8rem/5.6rem var(--type-base-font-family);
@@ -180,13 +180,6 @@
   /* Header bar */
   --header-background: var(--color-neutral-200);
   --header-hover-background: var(--color-neutral-300);
-}
-
-/* fallback font */
-@font-face {
-  font-family: adobe-clean;
-  size-adjust: 100%;
-  src: local("Helvetica");
 }
 
 html, body {

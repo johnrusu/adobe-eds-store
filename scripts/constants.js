@@ -15,7 +15,6 @@ export const STORAGE_KEYS = Object.freeze({
   SHIPPING_DATA: 'DROPIN__CART__SHIPPING__DATA',
   CART_AUTHENTICATED: 'DROPIN__CART__CART__AUTHENTICATED',
   SESSION_CONFIG: 'config',
-  FONTS_LOADED: 'fonts-loaded',
   PRODUCT_VIEW_HISTORY_SUFFIX: ':productViewHistory',
   PURCHASE_HISTORY_SUFFIX: ':purchaseHistory',
 });
@@ -207,7 +206,6 @@ export const PAGE_CONSTANTS = Object.freeze({
   LOADING_PAGE_TEXT: 'Loading page…',
   LOADING_PRODUCTS_TEXT: 'Loading products…',
   LOADING_PRODUCT_TEXT: 'Loading product…',
-  FONTS_CSS_PATH: '/styles/fonts.css',
   LAZY_CSS_PATH: '/styles/lazy-styles.css',
   UE_SCRIPT_PATH: '/scripts/ue.js',
   DA_PREVIEW_SCRIPT_URL: 'https://da.live/scripts/dapreview.js',
@@ -386,15 +384,13 @@ export const ARIA_ATTRS = Object.freeze({
 });
 
 /**
- * Timing, breakpoint, and HTTP status constants for EDS page loading.
+ * Timing and HTTP status constants for EDS page loading.
  * @type {Readonly<{
- *   DESKTOP_FONT_BREAKPOINT_PX: number,
  *   DELAYED_LOAD_TIMEOUT_MS: number,
  *   CONFIG_ERROR_STATUS: number,
  * }>}
  */
 export const PAGE_LOAD_SETTINGS = Object.freeze({
-  DESKTOP_FONT_BREAKPOINT_PX: 900,
   DELAYED_LOAD_TIMEOUT_MS: 3000,
   CONFIG_ERROR_STATUS: 418,
 });
